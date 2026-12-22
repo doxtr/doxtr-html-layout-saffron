@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doxtr-html-layout-saffron"
+version = "0.1.0"
+description = "Saffron editorial food-blog HTML5 layout with instant recipe finder and any-field live quantity recalculator"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Jens Frey", email = "jens.frey@coffeecrew.org" },
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Framework :: Sphinx :: Extension",
+  "Framework :: Sphinx :: Theme",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Documentation :: Sphinx",
+]
+dependencies = [
+  "doxtr-theme-core>=0.8.0",
+  "doxtr-html-layout-core>=0.5.0",
+  "sphinx>=7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/doxtr/doxtr-html-layout-saffron"
+Repository = "https://github.com/doxtr/doxtr-html-layout-saffron"
+Issues = "https://github.com/doxtr/doxtr-html-layout-saffron/issues"
+
+[project.entry-points."sphinx.html_themes"]
+doxtr_saffron = "doxtr_html_layout_saffron"
+doxtr_html_layout_saffron = "doxtr_html_layout_saffron"
+saffron = "doxtr_html_layout_saffron"
+
+[project.entry-points."doxtr.layouts"]
+html_saffron = "doxtr_html_layout_saffron"
+
+[tool.setuptools.packages.find]
+include = ["doxtr_html_layout_saffron*"]
+
+[tool.setuptools.package-data]
+doxtr_html_layout_saffron = [
+  "theme.conf",
+  "*.html",
+  "partials/*.html",
+  "static/*.css",
+  "static/*.js",
+]

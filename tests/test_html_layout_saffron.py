@@ -1,0 +1,206 @@
+"""Tests for ``doxtr_html_layout_saffron`` + Node.js unit tests for calculator & finder."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+from sphinx.application import Sphinx
+
+import doxtr_html_layout_saffron as html_saffron
+from doxtr_theme_core import get_layout
+
+
+def test_html_layout_saffron_registered() -> None:
+    reg = get_layout("html", "saffron")
+    assert reg is not None
+    assert reg.extension_name == "doxtr_html_layout_saffron"
+    assert reg.html_theme_name == "doxtr_saffron"
+
+
+def test_html_layout_standalone_and_foreign_brand_isolation(tmp_path: Path) -> None:
+    # Standalone without doxtr_theme_saffron
+    src1 = tmp_path / "src_standalone"
+    out1 = tmp_path / "out_standalone"
+    src1.mkdir()
+    (src1 / "conf.py").write_text(
+        """
+project = "My Family Recipes"
+author = "Home Cook"
+extensions = ["doxtr_html_layout_saffron"]
+html_theme = "doxtr_saffron"
+""",
+        encoding="utf-8",
+    )
+    (src1 / "index.rst").write_text("My Family Recipes\n=================\n\nWelcome.\n", encoding="utf-8")
+    Sphinx(src1, src1, out1, tmp_path / "dt1", buildername="html").build(force_all=True)
+    idx1 = (out1 / "index.html").read_text(encoding="utf-8")
+    assert "My Family Recipes" in idx1
+    assert "doxtr-announcement" not in idx1
+    assert (out1 / "_static" / "doxtr-saffron.css").is_file()
+    assert (out1 / "_static" / "doxtr-recipe-calc.js").is_file()
+    assert (out1 / "_static" / "doxtr-recipe-finder.js").is_file()
+    assert (out1 / "_static" / "doxtr-recipes-index.json").is_file()
+
+    # Announcement banner override must work
+    out1b = tmp_path / "out_banner"
+    Sphinx(
+        src1,
+        src1,
+        out1b,
+        tmp_path / "dt1b",
+        buildername="html",
+        confoverrides={"html_theme_options": {"announcement_banner": "Seasonal Autumn Issue"}},
+    ).build(force_all=True)
+    assert "Seasonal Autumn Issue" in (out1b / "index.html").read_text(encoding="utf-8")
+
+    # Foreign brand isolation (Solarized must NOT be clobbered)
+    pytest.importorskip("doxtr_theme_solarized")
+    src2 = tmp_path / "src_solarized"
+    out2 = tmp_path / "out_solarized"
+    src2.mkdir()
+    (src2 / "conf.py").write_text(
+        """
+project = "Solarized Kitchen"
+extensions = ["doxtr_theme_solarized", "doxtr_html_layout_saffron"]
+html_theme = "doxtr_saffron"
+""",
+        encoding="utf-8",
+    )
+    (src2 / "index.rst").write_text("Solarized Kitchen\n=================\n\nContent.\n", encoding="utf-8")
+    Sphinx(src2, src2, out2, tmp_path / "dt2", buildername="html").build(force_all=True)
+    idx2 = (out2 / "index.html").read_text(encoding="utf-8")
+    assert 'data-doxtr-brand="solarized"' in idx2
+
+
+def test_html_css_tokens_contract() -> None:
+    pkg_dir = Path(html_saffron.__file__).resolve().parent
+    css = (pkg_dir / "static" / "doxtr-saffron.css").read_text(encoding="utf-8")
+    assert "--dd-font-sans" in css
+    assert "--dd-font-body" not in css
+    assert "@layer theme" in css
+    assert "@media print" in css
+
+
+def test_html_saffron_full_recipe_index_and_fonts(tmp_path: Path) -> None:
+    pytest.importorskip("doxtr_theme_saffron")
+    src = tmp_path / "src_full"
+    out = tmp_path / "out_full"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        """
+project = "Saffron Cookbook"
+author = "Test Chef"
+extensions = ["doxtr_theme_saffron"]
+""",
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text(
+        """
+Saffron Cookbook
+================
+
+.. recipe-index::
+
+.. toctree::
+   shakshuka
+""",
+        encoding="utf-8",
+    )
+    (src / "shakshuka.rst").write_text(
+        """
+Shakshuka
+=========
+
+.. recipe:: Baked Shakshuka
+   :servings: 2 portions
+   :total: 25 min
+   :course: Breakfast
+   :diet: vegetarian, gluten-free
+
+   .. ingredients::
+      4 | eggs
+      400 g | crushed tomatoes
+      100 g | feta
+
+   .. steps::
+      Simmer tomatoes for :timer:`10 min`, crack eggs, bake :timer:`8 min`.
+""",
+        encoding="utf-8",
+    )
+    Sphinx(src, src, out, tmp_path / "dt_full", buildername="html").build(force_all=True)
+    payload = json.loads((out / "_static" / "doxtr-recipes-index.json").read_text(encoding="utf-8"))
+    assert payload["count"] == 1
+    assert payload["recipes"][0]["title"] == "Baked Shakshuka"
+    tokens_css = (out / "_static" / "doxtr-tokens.css").read_text(encoding="utf-8")
+    assert "@font-face" in tokens_css
+    assert "CrimsonText-Regular.ttf" in tokens_css
+    assert "Lato-Regular.ttf" in tokens_css
+    assert "IBMPlexMono-Regular.ttf" in tokens_css
+
+
+def test_js_recipe_calc_and_finder_via_node() -> None:
+    static_dir = Path(html_saffron.__file__).resolve().parent / "static"
+    calc_js = str(static_dir / "doxtr-recipe-calc.js")
+    finder_js = str(static_dir / "doxtr-recipe-finder.js")
+
+    script = f"""
+const assert = require("assert");
+const calc = require({json.dumps(calc_js)});
+const finder = require({json.dumps(finder_js)});
+
+// Parsing: European comma, dot, fraction, unicode, attached units
+assert.strictEqual(calc.parseUserQuantity("1,5", "kg").value, 1.5);
+assert.strictEqual(calc.parseUserQuantity("1,5", "kg").decimalSep, ",");
+assert.strictEqual(calc.parseUserQuantity("750 g", "kg").typedUnit, "g");
+assert.strictEqual(calc.parseUserQuantity("750g", "kg").value, 750);
+assert.strictEqual(calc.parseUserQuantity("1 1/2", "cup").value, 1.5);
+assert.strictEqual(calc.parseUserQuantity("¾", "cup").value, 0.75);
+assert.strictEqual(calc.parseUserQuantity("2–3", "cloves").maxValue, 3);
+assert.strictEqual(calc.parseUserQuantity("0", "g"), null);
+assert.strictEqual(calc.parseUserQuantity("", "g"), null);
+
+// Scale 1 kg flour -> 1,5 kg (comma decimal)
+const s1 = calc.computeScaleFromInput("1,5", 1, "kg", "kg");
+assert(Math.abs(s1.factor - 1.5) < 1e-9);
+const w1 = calc.formatDisplayQuantity(680 * s1.factor, null, "ml", {{ mode: "original", smartUnits: true, decimalSep: "," }});
+assert.strictEqual(w1.number, "1,02");
+assert.strictEqual(w1.unit, "l");
+
+// Cross-unit input: 750 g typed into 1 kg flour field
+const s2 = calc.computeScaleFromInput("750 g", 1, "kg", "kg");
+assert(Math.abs(s2.factor - 0.75) < 1e-9);
+const f2 = calc.formatDisplayQuantity(1 * s2.factor, null, "kg", {{ mode: "original", smartUnits: true, decimalSep: "." }});
+assert.strictEqual(f2.number, "750");
+assert.strictEqual(f2.unit, "g");
+
+// Limited resource: 3 eggs -> 2 eggs
+const s3 = calc.computeScaleFromInput("2", 3, "", "");
+assert(Math.abs(s3.factor - 2/3) < 1e-9);
+
+// Metric -> US conversion
+const usFlour = calc.formatDisplayQuantity(1000, null, "g", {{ mode: "us", smartUnits: true, decimalSep: "." }});
+assert.strictEqual(usFlour.unit, "lb");
+const usWater = calc.formatDisplayQuantity(236.588, null, "ml", {{ mode: "us", smartUnits: true, decimalSep: "." }});
+assert.strictEqual(usWater.unit, "cup");
+assert.strictEqual(usWater.number, "1");
+
+// Finder filtering & diacritic folding
+const recipes = [
+  {{ order: 0, title: "Crème Brûlée", course: "Dessert", cuisine: "French", diets: ["vegetarian", "gluten-free"], ingredients: ["cream", "sugar", "eggs"], totalMin: 50, rating: 4.9 }},
+  {{ order: 1, title: "Risotto alla Milanese", course: "Mains", cuisine: "Italian", diets: ["gluten-free"], ingredients: ["carnaroli rice", "saffron", "stock"], totalMin: 35, rating: 5.0 }},
+  {{ order: 2, title: "Vegan Miso Bowl", course: "Mains", cuisine: "Japanese", diets: ["vegan", "dairy-free"], ingredients: ["eggplant", "miso", "tofu"], totalMin: 25, rating: 4.7 }},
+];
+assert.strictEqual(finder.matchesRecipe(recipes[0], {{ query: "creme brulee" }}), true);
+assert.strictEqual(finder.matchesRecipe(recipes[1], {{ ingredient: "saffron" }}), true);
+assert.strictEqual(finder.matchesRecipe(recipes[1], {{ ingredient: "miso" }}), false);
+assert.strictEqual(finder.matchesRecipe(recipes[2], {{ diets: ["vegan"], maxTime: "30" }}), true);
+assert.strictEqual(finder.matchesRecipe(recipes[0], {{ maxTime: "30" }}), false);
+const byTime = finder.sortRecipes(recipes, "time");
+assert.strictEqual(byTime[0].title, "Vegan Miso Bowl");
+console.log("JS_UNIT_TESTS_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_UNIT_TESTS_OK" in proc.stdout

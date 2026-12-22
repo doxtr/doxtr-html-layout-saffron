@@ -1,0 +1,25 @@
+{%- extends "layout.html" -%}
+{% set title = _('Search') %}
+
+{% block body %}
+<div class="doxtr-grid-hud-panel doxtr-search-page" role="region" aria-label="Documentation search">
+  <span class="doxtr-hud-corner doxtr-hud-tl" aria-hidden="true"></span>
+  <span class="doxtr-hud-corner doxtr-hud-tr" aria-hidden="true"></span>
+  <span class="doxtr-hud-corner doxtr-hud-bl" aria-hidden="true"></span>
+  <span class="doxtr-hud-corner doxtr-hud-br" aria-hidden="true"></span>
+  <div class="doxtr-hud-panel-tag">SYS // INDEX SEARCH</div>
+  <h1>Documentation Search</h1>
+  <p>Press <kbd>/</kbd> anywhere or open the tactical search overlay to query every section across this documentation.</p>
+  <p>
+    <button type="button" class="doxtr-grid-action-btn" data-doxtr-open-search>
+      Open Tactical Search
+    </button>
+  </p>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const trigger = document.querySelector("[data-doxtr-open-search]");
+  if (trigger) trigger.click();
+});
+</script>
+{% endblock %}

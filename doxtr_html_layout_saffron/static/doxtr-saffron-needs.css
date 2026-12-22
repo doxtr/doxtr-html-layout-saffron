@@ -1,0 +1,13 @@
+/* doxtr-html-layout-saffron: Restrained sphinx-needs overrides */
+@layer theme {
+  div.need_container,
+  table.need {
+    border-radius: 0;
+    border-color: var(--dd-border);
+    font-family: var(--dd-font-heading, 'Liberation Sans', sans-serif);
+  }
+  table.need thead td.need {
+    background-color: var(--dd-surface-alt);
+    border-bottom: 2px solid var(--dd-saffron-accent);
+  }
+}
