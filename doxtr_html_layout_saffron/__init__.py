@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,9 @@ def _on_builder_inited(app: Any) -> None:
     app.add_js_file("doxtr-search-index.js", priority=650)
     app.add_js_file("doxtr-search.js", priority=660)
     app.add_js_file("doxtr-recipes-index.js", priority=670)
+    app.add_js_file("doxtr-kitchen-timers.js", priority=675)
     app.add_js_file("doxtr-recipe-calc.js", priority=680)
+    app.add_js_file("doxtr-nutrition-mix.js", priority=685)
     app.add_js_file("doxtr-recipe-finder.js", priority=690)
 
 
@@ -210,6 +213,9 @@ def _on_build_finished(app: Any, exception: Exception | None) -> None:
 
         collector.write_outputs(outdir / "_static")
         _write_recipes_index(app, outdir / "_static")
+        sw_src = THEME_DIR / "static" / "doxtr-saffron-sw.js"
+        if sw_src.is_file():
+            shutil.copy2(sw_src, outdir / "doxtr-saffron-sw.js")
     except Exception as exc:  # pragma: no cover
         logger.warning("[Doxtr HTML Saffron] Failed writing search/recipe index: %s", exc)
 

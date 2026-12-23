@@ -1,0 +1,741 @@
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.DoxtrKitchenTimers = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : window, function () {
+  "use strict";
+
+  const STORAGE_KEY = "doxtr:saffron:timers:v1";
+  const CHANNEL_NAME = "doxtr-saffron-timers";
+
+  function formatClock(totalSeconds) {
+    const s = Math.max(0, Math.round(totalSeconds));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    const pad = (n) => (n < 10 ? "0" + n : String(n));
+    if (hrs > 0) return hrs + ":" + pad(mins) + ":" + pad(secs);
+    return pad(mins) + ":" + pad(secs);
+  }
+
+  function formatAgo(ms) {
+    const secs = Math.max(0, Math.round(ms / 1000));
+    if (secs < 60) return secs + "s ago";
+    const mins = Math.round(secs / 60);
+    if (mins < 60) return mins + " min ago";
+    const hrs = Math.round(mins / 60);
+    return hrs + " h ago";
+  }
+
+  function safeStorage(storage) {
+    if (storage) return storage;
+    try {
+      return typeof localStorage !== "undefined" ? localStorage : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function loadTimers(storage) {
+    const st = safeStorage(storage);
+    if (!st) return [];
+    try {
+      const raw = st.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveTimers(timers, storage) {
+    const st = safeStorage(storage);
+    if (!st) return;
+    try {
+      st.setItem(STORAGE_KEY, JSON.stringify(timers));
+    } catch (_) {}
+  }
+
+  function reconcileTimers(timers, nowMs) {
+    const now = typeof nowMs === "number" ? nowMs : Date.now();
+    const newlyFinished = [];
+    const next = (timers || []).map((t) => {
+      const copy = Object.assign({}, t);
+      if (copy.state === "running" && typeof copy.endAtMs === "number") {
+        const rem = Math.ceil((copy.endAtMs - now) / 1000);
+        if (rem <= 0) {
+          copy.state = "finished";
+          copy.remainingSeconds = 0;
+          if (!copy.finishedAtMs) copy.finishedAtMs = copy.endAtMs;
+          if (!copy.notified) newlyFinished.push(copy);
+        } else {
+          copy.remainingSeconds = rem;
+        }
+      }
+      return copy;
+    });
+    return { timers: next, newlyFinished };
+  }
+
+  function upsertTimer(timers, incoming, nowMs) {
+    const now = typeof nowMs === "number" ? nowMs : Date.now();
+    const list = (timers || []).slice();
+    const idx = list.findIndex((t) => t.id === incoming.id);
+    const total = Math.max(1, parseInt(incoming.totalSeconds || "60", 10));
+    const entry = Object.assign(
+      {
+        id: incoming.id,
+        recipeId: incoming.recipeId || "custom",
+        recipeTitle: incoming.recipeTitle || "Kitchen Timer",
+        label: incoming.label || formatClock(total),
+        recipeUrl: incoming.recipeUrl || "",
+        totalSeconds: total,
+        remainingSeconds: total,
+        endAtMs: now + total * 1000,
+        state: "running",
+        notified: false,
+        finishedAtMs: null,
+        createdAtMs: now,
+      },
+      incoming
+    );
+    if (idx >= 0) {
+      list[idx] = entry;
+    } else {
+      list.push(entry);
+    }
+    return list;
+  }
+
+  function icsEscape(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
+  }
+
+  function formatIcsUtc(ms) {
+    const d = new Date(ms);
+    const pad = (n) => (n < 10 ? "0" + n : String(n));
+    return (
+      d.getUTCFullYear() +
+      pad(d.getUTCMonth() + 1) +
+      pad(d.getUTCDate()) +
+      "T" +
+      pad(d.getUTCHours()) +
+      pad(d.getUTCMinutes()) +
+      pad(d.getUTCSeconds()) +
+      "Z"
+    );
+  }
+
+  function buildTimerIcs(timer, nowMs) {
+    const now = typeof nowMs === "number" ? nowMs : Date.now();
+    const endMs =
+      timer && timer.state === "running" && typeof timer.endAtMs === "number"
+        ? timer.endAtMs
+        : now + Math.max(1, (timer && timer.remainingSeconds) || (timer && timer.totalSeconds) || 60) * 1000;
+    const endEventMs = endMs + 60 * 1000;
+    const title = ((timer && timer.recipeTitle) ? timer.recipeTitle + " — " : "") + ((timer && timer.label) || "Kitchen Timer");
+    const uid = ((timer && timer.id) || "timer-" + now).replace(/[^a-zA-Z0-9_-]/g, "-") + "@doxtr-saffron";
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Doxtr Saffron//Kitchen Timers//EN",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      "UID:" + uid,
+      "DTSTAMP:" + formatIcsUtc(now),
+      "DTSTART:" + formatIcsUtc(endMs),
+      "DTEND:" + formatIcsUtc(endEventMs),
+      "SUMMARY:" + icsEscape("Timer Done: " + title),
+      "DESCRIPTION:" + icsEscape("Kitchen timer from Doxtr Saffron" + (timer && timer.recipeUrl ? " — " + timer.recipeUrl : "")),
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "TRIGGER:PT0S",
+      "DESCRIPTION:" + icsEscape("Timer Done: " + title),
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ];
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  // -------------------------------------------------------------------------
+  // Browser runtime controller
+  // -------------------------------------------------------------------------
+  let swReg = null;
+  let bc = null;
+  let tickId = null;
+  let titleFlashId = null;
+  let originalDocTitle = "";
+  let dockOpen = false;
+  let audioCtx = null;
+
+  function playChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      const base = audioCtx.currentTime;
+      [659.25, 880, 1046.5].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, base + i * 0.16);
+        gain.gain.setValueAtTime(0.0001, base + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.16, base + i * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, base + i * 0.16 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(base + i * 0.16);
+        osc.stop(base + i * 0.16 + 0.38);
+      });
+    } catch (_) {}
+  }
+
+  function rootBaseUrl() {
+    try {
+      const rel = (document.body && document.body.dataset.saffronRoot) || "./";
+      return new URL(rel, window.location.href).href;
+    } catch (_) {
+      return window.location.href;
+    }
+  }
+
+  function syncServiceWorker(timers) {
+    if (!swReg || !swReg.active) return;
+    try {
+      swReg.active.postMessage({
+        type: "SYNC_TIMERS",
+        timers,
+        rootUrl: rootBaseUrl(),
+      });
+    } catch (_) {}
+  }
+
+  function broadcast(timers) {
+    syncServiceWorker(timers);
+    if (bc) {
+      try {
+        bc.postMessage({ type: "UPDATE", timers });
+      } catch (_) {}
+    }
+  }
+
+  function showNotificationFor(timer) {
+    const title = "Timer Done: " + (timer.recipeTitle ? timer.recipeTitle + " — " : "") + timer.label;
+    const body = timer.recipeTitle ? "Tap to return to " + timer.recipeTitle : "Your kitchen timer finished.";
+    const opts = {
+      body,
+      tag: timer.id,
+      requireInteraction: true,
+      data: { url: timer.recipeUrl || rootBaseUrl() },
+    };
+    if (swReg && typeof swReg.showNotification === "function" && typeof Notification !== "undefined" && Notification.permission === "granted") {
+      swReg.showNotification(title, opts).catch(() => {});
+      return;
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        const n = new Notification(title, opts);
+        n.onclick = () => {
+          window.focus();
+          if (timer.recipeUrl) window.location.href = timer.recipeUrl;
+          n.close();
+        };
+      } catch (_) {}
+    }
+  }
+
+  function stopTitleFlash() {
+    if (titleFlashId !== null) {
+      clearInterval(titleFlashId);
+      titleFlashId = null;
+      if (originalDocTitle) document.title = originalDocTitle;
+    }
+  }
+
+  function updateTitleFlash(timers) {
+    const finished = timers.filter((t) => t.state === "finished");
+    if (!finished.length) {
+      stopTitleFlash();
+      return;
+    }
+    if (titleFlashId !== null) return;
+    originalDocTitle = document.title;
+    let toggle = false;
+    titleFlashId = setInterval(() => {
+      toggle = !toggle;
+      const first = finished[0];
+      document.title = toggle
+        ? "⏰ Done: " + first.label + (finished.length > 1 ? " (+" + (finished.length - 1) + ")" : "")
+        : originalDocTitle;
+    }, 1200);
+  }
+
+  function downloadIcs(timer) {
+    const ics = buildTimerIcs(timer, Date.now());
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const slug = String(timer.label || "timer").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "timer";
+    a.download = "saffron-timer-" + slug + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function getCurrentTimers() {
+    const rec = reconcileTimers(loadTimers(), Date.now());
+    if (rec.newlyFinished.length) {
+      rec.timers.forEach((t) => {
+        if (rec.newlyFinished.some((nf) => nf.id === t.id)) {
+          t.notified = true;
+          showNotificationFor(t);
+        }
+      });
+      playChime();
+      saveTimers(rec.timers);
+      broadcast(rec.timers);
+      dockOpen = true;
+    }
+    return rec.timers;
+  }
+
+  function mutateTimers(fn) {
+    const current = getCurrentTimers();
+    const next = fn(current, Date.now());
+    saveTimers(next);
+    broadcast(next);
+    renderUI(next);
+    return next;
+  }
+
+  function hydrateRecipePills(scope) {
+    const rootEl = scope || document;
+    const timers = reconcileTimers(loadTimers(), Date.now()).timers;
+    const byId = new Map();
+    timers.forEach((t) => byId.set(t.id, t));
+    rootEl.querySelectorAll("[data-saffron-timer-seconds]").forEach((pill) => {
+      const key = pill.dataset.saffronTimerKey || "";
+      const textEl = pill.querySelector(".saffron-timer-text") || pill;
+      const origLabel = pill.dataset.timerLabel || formatClock(parseInt(pill.dataset.saffronTimerSeconds || "60", 10));
+      const t = byId.get(key);
+      if (!t) {
+        pill.classList.remove("is-running", "is-finished");
+        textEl.textContent = origLabel;
+        return;
+      }
+      if (t.state === "running") {
+        pill.classList.add("is-running");
+        pill.classList.remove("is-finished");
+        textEl.textContent = formatClock(t.remainingSeconds);
+      } else if (t.state === "paused") {
+        pill.classList.remove("is-running", "is-finished");
+        textEl.textContent = formatClock(t.remainingSeconds) + " ❚❚";
+      } else if (t.state === "finished") {
+        pill.classList.remove("is-running");
+        pill.classList.add("is-finished");
+        textEl.textContent = "Done!";
+      }
+    });
+  }
+
+  function renderDock(timers) {
+    const badge = document.querySelector("[data-saffron-timer-badge]");
+    const headerBtn = document.querySelector("[data-saffron-timer-tray-toggle]");
+    const dock = document.getElementById("doxtr-timer-dock");
+    const listEl = dock ? dock.querySelector("[data-saffron-timer-list]") : null;
+    const countEl = dock ? dock.querySelector("[data-saffron-timer-dock-count]") : null;
+    const permBtn = dock ? dock.querySelector("[data-saffron-timer-notify-btn]") : null;
+    const activeCount = timers.filter((t) => t.state === "running" || t.state === "finished").length;
+    const hasFinished = timers.some((t) => t.state === "finished");
+
+    if (badge) {
+      badge.textContent = String(timers.length);
+      badge.hidden = timers.length === 0;
+      badge.classList.toggle("is-alert", hasFinished);
+    }
+    if (headerBtn) {
+      headerBtn.classList.toggle("has-timers", activeCount > 0);
+      headerBtn.classList.toggle("has-finished", hasFinished);
+    }
+    if (countEl) {
+      countEl.textContent = timers.length ? timers.length + " active" : "No timers";
+    }
+    if (permBtn) {
+      if (typeof Notification === "undefined") {
+        permBtn.hidden = true;
+      } else if (Notification.permission === "granted") {
+        permBtn.textContent = "Alerts On";
+        permBtn.disabled = true;
+        permBtn.classList.add("is-active");
+      } else if (Notification.permission === "denied") {
+        permBtn.textContent = "Alerts Blocked";
+        permBtn.disabled = true;
+      } else {
+        permBtn.textContent = "Enable Browser Alerts";
+        permBtn.disabled = false;
+      }
+    }
+    if (!dock || !listEl) return;
+
+    // Show dock automatically when user has timers and dockOpen is true
+    dock.hidden = !dockOpen;
+    if (timers.length === 0) {
+      listEl.innerHTML = '<p class="saffron-dock-empty">Click any timer pill in a recipe — or add one below — to track multiple dishes while browsing.</p>';
+      return;
+    }
+
+    const now = Date.now();
+    listEl.innerHTML = "";
+    timers.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "saffron-dock-item is-" + t.state;
+      row.dataset.timerId = t.id;
+
+      const top = document.createElement("div");
+      top.className = "saffron-dock-item-top";
+
+      const meta = document.createElement("div");
+      meta.className = "saffron-dock-item-meta";
+
+      const link = document.createElement("a");
+      link.className = "saffron-dock-item-recipe";
+      link.textContent = t.recipeTitle || "Kitchen Timer";
+      link.href = t.recipeUrl || "#";
+      if (!t.recipeUrl) {
+        link.addEventListener("click", (e) => e.preventDefault());
+      }
+      meta.appendChild(link);
+
+      const lbl = document.createElement("span");
+      lbl.className = "saffron-dock-item-label";
+      lbl.textContent = t.label;
+      meta.appendChild(lbl);
+      top.appendChild(meta);
+
+      const clock = document.createElement("span");
+      clock.className = "saffron-dock-item-clock";
+      if (t.state === "finished") {
+        const ago = t.finishedAtMs ? " (" + formatAgo(now - t.finishedAtMs) + ")" : "";
+        clock.textContent = "Done!" + ago;
+      } else {
+        clock.textContent = formatClock(t.remainingSeconds);
+      }
+      top.appendChild(clock);
+      row.appendChild(top);
+
+      const actions = document.createElement("div");
+      actions.className = "saffron-dock-item-actions";
+
+      function mkBtn(text, cls, onClick, title) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "saffron-dock-btn " + (cls || "");
+        b.textContent = text;
+        if (title) b.title = title;
+        b.addEventListener("click", onClick);
+        return b;
+      }
+
+      if (t.state === "running") {
+        actions.appendChild(
+          mkBtn("Pause", "", () => {
+            mutateTimers((arr, n) =>
+              arr.map((item) =>
+                item.id === t.id
+                  ? Object.assign({}, item, {
+                      state: "paused",
+                      remainingSeconds: Math.max(1, Math.ceil((item.endAtMs - n) / 1000)),
+                      endAtMs: null,
+                    })
+                  : item
+              )
+            );
+          })
+        );
+      } else if (t.state === "paused") {
+        actions.appendChild(
+          mkBtn("Resume", "is-primary", () => {
+            mutateTimers((arr, n) =>
+              arr.map((item) =>
+                item.id === t.id
+                  ? Object.assign({}, item, {
+                      state: "running",
+                      endAtMs: n + Math.max(1, item.remainingSeconds) * 1000,
+                      notified: false,
+                      finishedAtMs: null,
+                    })
+                  : item
+              )
+            );
+          })
+        );
+      }
+
+      actions.appendChild(
+        mkBtn("+1m", "", () => {
+          mutateTimers((arr, n) =>
+            arr.map((item) => {
+              if (item.id !== t.id) return item;
+              const add = 60;
+              if (item.state === "running") {
+                return Object.assign({}, item, {
+                  totalSeconds: item.totalSeconds + add,
+                  endAtMs: item.endAtMs + add * 1000,
+                  remainingSeconds: Math.ceil((item.endAtMs + add * 1000 - n) / 1000),
+                });
+              }
+              return Object.assign({}, item, {
+                state: "paused",
+                totalSeconds: item.totalSeconds + add,
+                remainingSeconds: Math.max(0, item.remainingSeconds) + add,
+                notified: false,
+                finishedAtMs: null,
+              });
+            })
+          );
+        }, "Add 1 minute")
+      );
+
+      actions.appendChild(
+        mkBtn("Reset", "", () => {
+          mutateTimers((arr) =>
+            arr.map((item) =>
+              item.id === t.id
+                ? Object.assign({}, item, {
+                    state: "paused",
+                    remainingSeconds: item.totalSeconds,
+                    endAtMs: null,
+                    notified: false,
+                    finishedAtMs: null,
+                  })
+                : item
+            )
+          );
+        })
+      );
+
+      actions.appendChild(
+        mkBtn("Alarm (.ics)", "", () => downloadIcs(t), "Download OS calendar alarm so it rings even if the browser is closed")
+      );
+
+      actions.appendChild(
+        mkBtn("×", "is-dismiss", () => {
+          mutateTimers((arr) => arr.filter((item) => item.id !== t.id));
+        }, "Dismiss timer")
+      );
+
+      row.appendChild(actions);
+      listEl.appendChild(row);
+    });
+  }
+
+  function renderUI(timers) {
+    hydrateRecipePills(document);
+    renderDock(timers);
+    updateTitleFlash(timers);
+  }
+
+  function toggleRecipePill(pill) {
+    const key = pill.dataset.saffronTimerKey || "recipe::" + (pill.dataset.timerLabel || "timer");
+    const totalSecs = parseInt(pill.dataset.saffronTimerSeconds || "60", 10);
+    const label = pill.dataset.timerLabel || formatClock(totalSecs);
+    const recipeId = pill.dataset.recipeId || "recipe";
+    const recipeTitle = pill.dataset.recipeTitle || document.title;
+    const recipeUrl = window.location.href.split("#")[0] + (recipeId ? "#" + recipeId : "");
+
+    dockOpen = true;
+    mutateTimers((arr, now) => {
+      const existing = arr.find((t) => t.id === key);
+      if (!existing) {
+        return upsertTimer(arr, {
+          id: key,
+          recipeId,
+          recipeTitle,
+          label,
+          recipeUrl,
+          totalSeconds: totalSecs,
+          remainingSeconds: totalSecs,
+          endAtMs: now + totalSecs * 1000,
+          state: "running",
+          notified: false,
+          finishedAtMs: null,
+        }, now);
+      }
+      if (existing.state === "running") {
+        return arr.map((t) =>
+          t.id === key
+            ? Object.assign({}, t, {
+                state: "paused",
+                remainingSeconds: Math.max(1, Math.ceil((t.endAtMs - now) / 1000)),
+                endAtMs: null,
+              })
+            : t
+        );
+      }
+      if (existing.state === "finished") {
+        return arr.filter((t) => t.id !== key);
+      }
+      return arr.map((t) =>
+        t.id === key
+          ? Object.assign({}, t, {
+              state: "running",
+              endAtMs: now + Math.max(1, t.remainingSeconds) * 1000,
+              notified: false,
+              finishedAtMs: null,
+            })
+          : t
+      );
+    });
+  }
+
+  function resetRecipePill(pill) {
+    const key = pill.dataset.saffronTimerKey || "";
+    if (!key) return;
+    mutateTimers((arr) => arr.filter((t) => t.id !== key));
+  }
+
+  function registerServiceWorker() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    const allowed = proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!allowed) return;
+    const swUrl = new URL("doxtr-saffron-sw.js", rootBaseUrl()).href;
+    navigator.serviceWorker
+      .register(swUrl)
+      .then((reg) => {
+        swReg = reg;
+        syncServiceWorker(loadTimers());
+      })
+      .catch(() => {});
+  }
+
+  function bindDockControls() {
+    const headerBtn = document.querySelector("[data-saffron-timer-tray-toggle]");
+    const dock = document.getElementById("doxtr-timer-dock");
+    if (headerBtn) {
+      headerBtn.addEventListener("click", () => {
+        dockOpen = !dockOpen;
+        renderDock(getCurrentTimers());
+      });
+    }
+    if (!dock) return;
+    const closeBtn = dock.querySelector("[data-saffron-timer-dock-close]");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        dockOpen = false;
+        dock.hidden = true;
+      });
+    }
+    const permBtn = dock.querySelector("[data-saffron-timer-notify-btn]");
+    if (permBtn && typeof Notification !== "undefined") {
+      permBtn.addEventListener("click", async () => {
+        try {
+          await Notification.requestPermission();
+        } catch (_) {}
+        renderDock(getCurrentTimers());
+      });
+    }
+    const form = dock.querySelector("[data-saffron-timer-custom-form]");
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const labelInp = form.querySelector("[data-saffron-timer-custom-label]");
+        const minInp = form.querySelector("[data-saffron-timer-custom-minutes]");
+        const mins = parseFloat(String((minInp && minInp.value) || "").replace(",", "."));
+        if (!Number.isFinite(mins) || mins <= 0) return;
+        const secs = Math.max(1, Math.round(mins * 60));
+        const label = ((labelInp && labelInp.value) || "").trim() || mins + " min timer";
+        const id = "custom::" + Date.now();
+        dockOpen = true;
+        mutateTimers((arr, now) =>
+          upsertTimer(arr, {
+            id,
+            recipeId: "custom",
+            recipeTitle: "Custom Timer",
+            label,
+            recipeUrl: window.location.href,
+            totalSeconds: secs,
+            remainingSeconds: secs,
+            endAtMs: now + secs * 1000,
+            state: "running",
+          }, now)
+        );
+        if (labelInp) labelInp.value = "";
+        if (minInp) minInp.value = "";
+      });
+    }
+    const clearDoneBtn = dock.querySelector("[data-saffron-timer-clear-done]");
+    if (clearDoneBtn) {
+      clearDoneBtn.addEventListener("click", () => {
+        mutateTimers((arr) => arr.filter((t) => t.state !== "finished"));
+      });
+    }
+  }
+
+  function boot() {
+    if (typeof document === "undefined") return;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel(CHANNEL_NAME);
+        bc.onmessage = (ev) => {
+          if (ev.data && ev.data.type === "UPDATE") {
+            renderUI(reconcileTimers(loadTimers(), Date.now()).timers);
+          }
+        };
+      } catch (_) {}
+    }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === STORAGE_KEY) {
+        renderUI(reconcileTimers(loadTimers(), Date.now()).timers);
+      }
+    });
+    bindDockControls();
+    registerServiceWorker();
+
+    const initial = getCurrentTimers();
+    if (initial.some((t) => t.state === "running" || t.state === "finished")) {
+      dockOpen = true;
+    }
+    renderUI(initial);
+
+    if (tickId !== null) clearInterval(tickId);
+    tickId = setInterval(() => {
+      const cur = getCurrentTimers();
+      renderUI(cur);
+    }, 1000);
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot);
+    } else {
+      boot();
+    }
+  }
+
+  return {
+    STORAGE_KEY,
+    formatClock,
+    loadTimers,
+    saveTimers,
+    reconcileTimers,
+    upsertTimer,
+    buildTimerIcs,
+    toggleRecipePill,
+    resetRecipePill,
+    hydrateRecipePills,
+    boot,
+  };
+});

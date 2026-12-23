@@ -96,6 +96,30 @@
     </nav>
 
     <div class="doxtr-header-end">
+      <button
+        type="button"
+        class="doxtr-icon-btn saffron-header-pill"
+        data-saffron-timer-tray-toggle
+        aria-controls="doxtr-timer-dock"
+        aria-label="Open kitchen timers"
+        title="Kitchen Timers (persists across recipes &amp; tabs)"
+      >
+        <span aria-hidden="true">&#9201;</span>
+        <span class="saffron-header-pill-label">Timers</span>
+        <span class="saffron-header-badge" data-saffron-timer-badge hidden>0</span>
+      </button>
+      <button
+        type="button"
+        class="doxtr-icon-btn saffron-header-pill saffron-header-mix-btn"
+        data-saffron-open-mix
+        aria-controls="doxtr-mix-modal"
+        aria-label="Open Mix Bowl nutrition calculator"
+        title="Mix Bowl Nutrition Calculator"
+      >
+        <span aria-hidden="true">&#9878;</span>
+        <span class="saffron-header-pill-label">Mix</span>
+        <span class="saffron-header-badge" data-saffron-mix-badge hidden>0</span>
+      </button>
       {%- if theme_show_search_button|tobool %}
       {%- set _search_key = theme_search_shortcut|default('/') %}
       <button

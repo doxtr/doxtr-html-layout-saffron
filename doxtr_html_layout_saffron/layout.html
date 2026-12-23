@@ -1,8 +1,9 @@
 {%- extends "doxtr_html_layout_core/layout.html" -%}
 
-{%- block body_tag %}<body class="doxtr-body doxtr-saffron-body" data-doxtr-brand="{{ doxtr_active_brand|default('saffron')|e }}">{% endblock -%}
+{%- block body_tag %}<body class="doxtr-body doxtr-saffron-body" data-doxtr-brand="{{ doxtr_active_brand|default('saffron')|e }}" data-saffron-root="{{ pathto('', 1)|e }}" data-saffron-pagename="{{ pagename|e }}">{% endblock -%}
 
 {%- block footer %}
 {{ super() }}
 {% include "partials/search_modal.html" %}
+{% include "partials/kitchen_dock.html" %}
 {% endblock -%}

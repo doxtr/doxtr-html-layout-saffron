@@ -1,0 +1,73 @@
+<aside id="doxtr-timer-dock" class="saffron-timer-dock" aria-label="Active kitchen timers" hidden>
+  <div class="saffron-dock-head">
+    <div class="saffron-dock-title-wrap">
+      <strong class="saffron-dock-title">Kitchen Timers</strong>
+      <span class="saffron-dock-count" data-saffron-timer-dock-count>No timers</span>
+    </div>
+    <div class="saffron-dock-head-actions">
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-clear-done title="Dismiss finished timers">Clear Done</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-dock-close aria-label="Minimize timer dock">_</button>
+    </div>
+  </div>
+  <div class="saffron-dock-list" data-saffron-timer-list></div>
+  <form class="saffron-dock-add" data-saffron-timer-custom-form>
+    <input type="text" class="saffron-dock-input" data-saffron-timer-custom-label placeholder="Label (e.g. Pasta water)" aria-label="Custom timer label" />
+    <input type="text" inputmode="decimal" class="saffron-dock-input saffron-dock-min" data-saffron-timer-custom-minutes placeholder="min" aria-label="Duration in minutes" />
+    <button type="submit" class="saffron-dock-btn is-primary">+ Start</button>
+  </form>
+  <div class="saffron-dock-footer">
+    <button type="button" class="saffron-dock-btn" data-saffron-timer-notify-btn>Enable Browser Alerts</button>
+    <span class="saffron-dock-note">Persists across pages &amp; tabs. For alerts when the browser is closed, click <strong>Alarm (.ics)</strong>.</span>
+  </div>
+</aside>
+
+<dialog id="doxtr-mix-modal" class="doxtr-search-modal saffron-mix-modal" aria-labelledby="saffron-mix-title">
+  <div class="doxtr-search-dialog-card saffron-mix-card">
+    <div class="doxtr-search-dialog-head">
+      <h2 id="saffron-mix-title" class="doxtr-search-dialog-title">Mix Bowl Nutrition Calculator</h2>
+      <button type="button" class="saffron-dock-btn" data-saffron-mix-close aria-label="Close Mix Bowl calculator">Close</button>
+    </div>
+    <p class="saffron-mix-intro">Combine multiple dishes or custom components mixed together, then enter how many grams you ate.</p>
+
+    <div class="saffron-mix-add-row">
+      <select class="saffron-finder-select" data-saffron-mix-recipe-select aria-label="Choose a recipe to add">
+        <option value="">Choose a cookbook recipe…</option>
+      </select>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-add-recipe>+ Add Recipe</button>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-demo>Load Demo (500 g + 375 g)</button>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-clear>Clear</button>
+    </div>
+
+    <div class="saffron-mix-items" data-saffron-mix-items></div>
+
+    <details class="saffron-mix-custom-details">
+      <summary>+ Add custom component (e.g. cooked pasta, sauce, rice)</summary>
+      <form class="saffron-mix-custom-form" data-saffron-mix-custom-form>
+        <input type="text" class="saffron-finder-input" data-saffron-mix-c-name placeholder="Component name" aria-label="Component name" required />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-weight placeholder="Weight (g)" aria-label="Weight in grams" required />
+        <select class="saffron-finder-select" data-saffron-mix-c-basis aria-label="Nutrient basis">
+          <option value="total">Whole component</option>
+          <option value="per_100g">Per 100 g</option>
+        </select>
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-kcal placeholder="kcal" aria-label="Calories kcal" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-protein placeholder="Protein (g)" aria-label="Protein grams" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-carbs placeholder="Carbs (g)" aria-label="Carbs grams" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-fat placeholder="Fat (g)" aria-label="Fat grams" />
+        <button type="submit" class="doxtr-btn">Add</button>
+      </form>
+    </details>
+
+    <div class="saffron-nutr-calc saffron-mix-eaten-bar">
+      <label class="saffron-nutr-field">
+        <span>How many grams did you eat?</span>
+        <span class="saffron-comp-input-wrap">
+          <input type="text" inputmode="decimal" class="saffron-nutr-input" data-saffron-mix-eaten value="135" aria-label="Grams eaten from Mix Bowl" />
+          <span class="saffron-nutr-unit">g</span>
+        </span>
+      </label>
+      <span class="saffron-nutr-pct" data-saffron-mix-summary></span>
+    </div>
+
+    <div class="saffron-nutr-grid" data-saffron-mix-results></div>
+  </div>
+</dialog>

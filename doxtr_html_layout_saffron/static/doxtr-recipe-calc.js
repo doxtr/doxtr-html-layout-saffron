@@ -514,6 +514,13 @@
         }
       }
       card.dataset.currentScale = String(scaleFactor);
+      if (typeof CustomEvent === "function") {
+        card.dispatchEvent(
+          new CustomEvent("saffron:scaled", {
+            detail: { scaleFactor, decimalSep, baseServings },
+          })
+        );
+      }
     }
 
     function applyServingsChange(rawVal, skipEl) {
@@ -644,7 +651,7 @@
       });
     });
 
-    // Interactive timers
+    // Interactive timers (delegate to persistent DoxtrKitchenTimers when loaded)
     card.querySelectorAll("[data-saffron-timer-seconds]").forEach((pill) => {
       const totalSecs = parseInt(pill.dataset.saffronTimerSeconds || "60", 10);
       const origLabel = pill.dataset.timerLabel || formatClock(totalSecs);
@@ -661,6 +668,10 @@
       }
 
       pill.addEventListener("click", () => {
+        if (window.DoxtrKitchenTimers && typeof window.DoxtrKitchenTimers.toggleRecipePill === "function") {
+          window.DoxtrKitchenTimers.toggleRecipePill(pill);
+          return;
+        }
         if (pill.classList.contains("is-finished")) {
           pill.classList.remove("is-finished");
           remaining = totalSecs;
@@ -688,6 +699,10 @@
 
       pill.addEventListener("dblclick", (e) => {
         e.preventDefault();
+        if (window.DoxtrKitchenTimers && typeof window.DoxtrKitchenTimers.resetRecipePill === "function") {
+          window.DoxtrKitchenTimers.resetRecipePill(pill);
+          return;
+        }
         stop();
         pill.classList.remove("is-finished");
         remaining = totalSecs;

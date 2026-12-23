@@ -948,19 +948,108 @@
   .saffron-nutr-head {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 0.55rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.65rem;
+  }
+  .saffron-nutr-head-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
   .saffron-nutr-per { font-size: 0.78rem; color: var(--dd-text-muted); font-style: italic; }
+  .saffron-comp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.65rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 6px;
+    background-color: var(--dd-bg);
+    border: 1px solid var(--dd-border);
+  }
+  .saffron-comp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    font-size: 0.84rem;
+    color: var(--dd-text);
+  }
+  .saffron-comp-name small { color: var(--dd-text-muted); font-weight: 400; }
+  .saffron-comp-input-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+  .saffron-nutr-calc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.9rem;
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 0.75rem;
+    border-radius: 8px;
+    background-color: color-mix(in oklab, var(--dd-primary) 7%, var(--dd-bg));
+    border: 1px solid color-mix(in oklab, var(--dd-primary) 26%, var(--dd-border));
+    font-size: 0.82rem;
+  }
+  .saffron-nutr-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+    color: var(--dd-text);
+  }
+  .saffron-nutr-input {
+    width: 4.4rem;
+    padding: 0.22rem 0.4rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 6px;
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    text-align: right;
+    font-family: var(--dd-font-mono, monospace);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  .saffron-nutr-input:focus {
+    outline: none;
+    border-color: var(--dd-primary);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--dd-primary) 22%, transparent);
+  }
+  .saffron-nutr-unit {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+    font-weight: 600;
+  }
+  .saffron-nutr-presets {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .saffron-nutr-pct {
+    margin-inline-start: auto;
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--dd-secondary);
+  }
   .saffron-nutr-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
     gap: 0.5rem;
   }
   .saffron-nutr-item {
     display: flex;
     flex-direction: column;
-    padding: 0.45rem 0.55rem;
+    gap: 0.1rem;
+    padding: 0.5rem 0.55rem;
     border-radius: 6px;
     background-color: var(--dd-bg);
     border: 1px solid var(--dd-border);
@@ -968,11 +1057,17 @@
   }
   .saffron-nutr-val {
     font-family: var(--dd-font-mono, monospace);
-    font-size: 0.92rem;
+    font-size: 0.96rem;
     font-weight: 700;
-    color: var(--dd-text);
+    color: var(--dd-primary);
   }
-  .saffron-nutr-lbl { font-size: 0.72rem; color: var(--dd-text-muted); }
+  .saffron-nutr-lbl { font-size: 0.72rem; font-weight: 700; color: var(--dd-text); }
+  .saffron-nutr-per100 {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.68rem;
+    color: var(--dd-text-muted);
+    margin-top: 0.15rem;
+  }
 
   .saffron-note {
     padding: 0.95rem 1.15rem;
@@ -1246,6 +1341,11 @@
     .saffron-anchor-tag,
     .saffron-reset-btn,
     .saffron-finder-panel,
+    .saffron-nutr-calc,
+    .saffron-comp-list,
+    .saffron-add-mix-btn,
+    .saffron-timer-dock,
+    #doxtr-mix-modal,
     #doxtr-search-modal {
       display: none !important;
     }
@@ -1296,41 +1396,294 @@
 }
 
 @layer components {
+  .saffron-header-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: auto;
+    width: auto;
+    height: 36px;
+    padding: 0 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+  }
+  .saffron-header-pill:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-header-pill.has-timers {
+    border-color: var(--dd-secondary);
+    color: var(--dd-secondary);
+  }
+  .saffron-header-pill.has-finished {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-header-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.28rem;
+    border-radius: 999px;
+    background-color: var(--dd-secondary);
+    color: var(--dd-on-secondary, var(--dd-bg));
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+  .saffron-header-badge.is-alert {
+    background-color: var(--dd-accent);
+    color: var(--dd-on-accent, var(--dd-bg));
+  }
+  .saffron-header-badge[hidden] { display: none; }
+
+  /* Persistent Floating Multi-Recipe Kitchen Timer Dock */
+  .saffron-timer-dock {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 75;
+    width: min(94vw, 24.5rem);
+    max-height: min(72vh, 32rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--dd-border);
+    border-top: 3px solid var(--dd-primary);
+    border-radius: var(--saffron-radius, 12px);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    box-shadow: 0 14px 40px color-mix(in oklab, #000000 22%, transparent);
+    overflow-y: auto;
+  }
+  .saffron-timer-dock[hidden] { display: none; }
+  .saffron-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--dd-border);
+  }
+  .saffron-dock-title-wrap { display: inline-flex; align-items: baseline; gap: 0.45rem; }
+  .saffron-dock-title {
+    font-family: var(--dd-font-heading, 'Crimson Text', serif);
+    font-size: 1.12rem;
+    color: var(--dd-text);
+  }
+  .saffron-dock-count {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-dock-head-actions { display: inline-flex; gap: 0.25rem; }
+  .saffron-dock-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .saffron-dock-empty {
+    margin: 0;
+    padding: 0.5rem 0.2rem;
+    font-size: 0.82rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-dock-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid var(--dd-border);
+    border-left: 3px solid var(--dd-secondary);
+    border-radius: 8px;
+    background-color: var(--dd-surface);
+  }
+  .saffron-dock-item.is-finished {
+    border-left-color: var(--dd-primary);
+    background-color: color-mix(in oklab, var(--dd-primary) 12%, var(--dd-surface));
+  }
+  .saffron-dock-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .saffron-dock-item-meta { display: flex; flex-direction: column; min-width: 0; }
+  .saffron-dock-item-recipe {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--dd-primary);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saffron-dock-item-recipe:hover { text-decoration: underline; }
+  .saffron-dock-item-label { font-size: 0.82rem; font-weight: 600; color: var(--dd-text); }
+  .saffron-dock-item-clock {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .saffron-dock-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+    align-items: center;
+  }
+  .saffron-dock-btn {
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .saffron-dock-btn:hover { border-color: var(--dd-primary); color: var(--dd-primary); }
+  .saffron-dock-btn.is-primary,
+  .saffron-dock-btn.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-dock-btn.is-dismiss { margin-inline-start: auto; }
+  .saffron-dock-add {
+    display: flex;
+    gap: 0.35rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--dd-border);
+  }
+  .saffron-dock-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.28rem 0.5rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 6px;
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-size: 0.8rem;
+  }
+  .saffron-dock-min { flex: 0 0 3.6rem; text-align: right; font-family: var(--dd-font-mono, monospace); }
+  .saffron-dock-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    align-items: flex-start;
+  }
+  .saffron-dock-note { font-size: 0.7rem; line-height: 1.35; color: var(--dd-text-muted); }
+
+  /* Mix Bowl Modal */
+  .saffron-mix-modal { width: min(95vw, 48rem); }
+  .saffron-mix-card { overflow-y: auto; }
+  .saffron-mix-intro { margin: 0; font-size: 0.88rem; color: var(--dd-text-muted); }
+  .saffron-mix-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .saffron-mix-add-row .saffron-finder-select { flex: 1 1 13rem; min-height: 34px; }
+  .saffron-mix-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 13rem;
+    overflow-y: auto;
+  }
+  .saffron-mix-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 8px;
+    background-color: var(--dd-surface);
+    font-size: 0.84rem;
+  }
+  .saffron-mix-row-name { flex: 1 1 auto; min-width: 0; }
+  .saffron-mix-row-name small { color: var(--dd-text-muted); }
+  .saffron-mix-custom-details summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--dd-primary);
+  }
+  .saffron-mix-custom-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+  }
+  .saffron-mix-eaten-bar { margin-bottom: 0; }
+
   @media (max-width: 640px) {
     .doxtr-saffron-header .doxtr-header-inner {
-      gap: 0.35rem;
-      padding-inline: 0.55rem;
+      gap: 0.25rem;
+      padding-inline: 0.45rem;
     }
     .doxtr-saffron-header .doxtr-header-start,
     .doxtr-saffron-header .doxtr-header-end {
-      gap: 0.3rem;
+      gap: 0.22rem;
       min-width: 0;
     }
     .doxtr-saffron-header .doxtr-brand-logo,
     .doxtr-saffron-header .doxtr-social-menu,
     .doxtr-saffron-header .doxtr-width-toggle,
     .doxtr-saffron-header .doxtr-search-trigger-label,
-    .doxtr-saffron-header .doxtr-search-trigger .doxtr-kbd {
+    .doxtr-saffron-header .doxtr-search-trigger .doxtr-kbd,
+    .doxtr-saffron-header .saffron-header-pill-label {
       display: none;
     }
+    .doxtr-saffron-header .saffron-header-pill {
+      min-width: 2.1rem;
+      height: 2.1rem;
+      padding: 0 0.35rem;
+      gap: 0.15rem;
+      justify-content: center;
+    }
     .doxtr-saffron-header .doxtr-brand-name {
-      font-size: 1.08rem;
-      max-width: 11.5rem;
+      font-size: 0.98rem;
+      max-width: 8.6rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .doxtr-saffron-header .doxtr-search-trigger {
-      min-width: 2.25rem;
-      width: 2.25rem;
+      min-width: 2.1rem;
+      width: 2.1rem;
+      height: 2.1rem;
       padding: 0;
       gap: 0;
       justify-content: center;
     }
     .doxtr-saffron-header .doxtr-search-trigger::before {
       content: "⌕";
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       line-height: 1;
+    }
+    .saffron-timer-dock {
+      right: 0.5rem;
+      left: 0.5rem;
+      bottom: 0.5rem;
+      width: auto;
     }
   }
 }

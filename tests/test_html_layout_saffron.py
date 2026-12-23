@@ -41,8 +41,11 @@ html_theme = "doxtr_saffron"
     assert "doxtr-announcement" not in idx1
     assert (out1 / "_static" / "doxtr-saffron.css").is_file()
     assert (out1 / "_static" / "doxtr-recipe-calc.js").is_file()
+    assert (out1 / "_static" / "doxtr-kitchen-timers.js").is_file()
+    assert (out1 / "_static" / "doxtr-nutrition-mix.js").is_file()
     assert (out1 / "_static" / "doxtr-recipe-finder.js").is_file()
     assert (out1 / "_static" / "doxtr-recipes-index.json").is_file()
+    assert (out1 / "doxtr-saffron-sw.js").is_file()
 
     # Announcement banner override must work
     out1b = tmp_path / "out_banner"
@@ -204,3 +207,76 @@ console.log("JS_UNIT_TESTS_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_UNIT_TESTS_OK" in proc.stdout
+
+
+def test_js_timers_and_nutrition_mix_via_node() -> None:
+    static_dir = Path(html_saffron.__file__).resolve().parent / "static"
+    timers_js = str(static_dir / "doxtr-kitchen-timers.js")
+    mix_js = str(static_dir / "doxtr-nutrition-mix.js")
+
+    script = f"""
+const assert = require("assert");
+const timers = require({json.dumps(timers_js)});
+const mix = require({json.dumps(mix_js)});
+
+// Multi-recipe persistent timers + wall-clock expiry catch-up + .ics VALARM
+const now = 1700000000000;
+let list = [];
+list = timers.upsertTimer(list, {{ id: "sourdough::0", recipeId: "sourdough", recipeTitle: "Country Sourdough", label: "45 min", totalSeconds: 2700, remainingSeconds: 2700, endAtMs: now + 2700000, state: "running" }}, now);
+list = timers.upsertTimer(list, {{ id: "bolognese::1", recipeId: "bolognese", recipeTitle: "Spaghetti Bolognese", label: "9 min", totalSeconds: 540, remainingSeconds: 540, endAtMs: now + 540000, state: "running" }}, now);
+assert.strictEqual(list.length, 2);
+
+const recMid = timers.reconcileTimers(list, now + 60000);
+assert.strictEqual(recMid.newlyFinished.length, 0);
+assert.strictEqual(recMid.timers[1].remainingSeconds, 480);
+
+const recEnd = timers.reconcileTimers(list, now + 600000);
+assert.strictEqual(recEnd.newlyFinished.length, 1);
+assert.strictEqual(recEnd.newlyFinished[0].id, "bolognese::1");
+assert.strictEqual(recEnd.timers[1].state, "finished");
+assert.strictEqual(recEnd.timers[0].state, "running");
+
+const ics = timers.buildTimerIcs(list[1], now);
+assert(ics.includes("BEGIN:VCALENDAR"));
+assert(ics.includes("BEGIN:VALARM"));
+assert(ics.includes("TRIGGER:PT0S"));
+assert(ics.includes("Spaghetti Bolognese"));
+
+// Mixed nutrition: 500 g spaghetti + 375 g bolognese -> 100 g & 135 g
+const comps = [
+  {{ name: "Cooked Spaghetti", weightG: 500, basis: "total", nutrients: [
+    {{ label: "Calories", value: 790, unit: "kcal" }},
+    {{ label: "Protein", value: 29, unit: "g" }},
+    {{ label: "Carbs", value: 155, unit: "g" }},
+    {{ label: "Fat", value: 4.5, unit: "g" }},
+  ] }},
+  {{ name: "Bolognese Sauce", weightG: 375, basis: "total", nutrients: [
+    {{ label: "Calories", value: 540, unit: "kcal" }},
+    {{ label: "Protein", value: 36, unit: "g" }},
+    {{ label: "Carbs", value: 21, unit: "g" }},
+    {{ label: "Fat", value: 34, unit: "g" }},
+  ] }},
+];
+const prof135 = mix.computeMixProfile(comps, 135);
+assert.strictEqual(prof135.totalWeightG, 875);
+assert.strictEqual(prof135.batchPercent, 15.4);
+const map100 = Object.fromEntries(prof135.per100g.map(n => [n.label, mix.formatNutrient(n.value, n.unit, ".")]));
+assert.strictEqual(map100.Calories, "152 kcal");
+assert.strictEqual(map100.Protein, "7.4 g");
+assert.strictEqual(map100.Carbs, "20.1 g");
+assert.strictEqual(map100.Fat, "4.4 g");
+const map135 = Object.fromEntries(prof135.perPortion.map(n => [n.label, mix.formatNutrient(n.value, n.unit, ".")]));
+assert.strictEqual(map135.Calories, "205 kcal");
+assert.strictEqual(map135.Protein, "10 g");
+assert.strictEqual(map135.Carbs, "27.2 g");
+assert.strictEqual(map135.Fat, "5.9 g");
+
+// Override total weight (e.g. reduced to 800 g after simmering)
+const prof800 = mix.computeMixProfile(comps, 100, 800);
+assert.strictEqual(prof800.totalWeightG, 800);
+assert.strictEqual(mix.formatNutrient(prof800.per100g[0].value, "kcal", "."), "166 kcal");
+
+console.log("JS_TIMERS_AND_MIX_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_TIMERS_AND_MIX_OK" in proc.stdout
