@@ -9,6 +9,30 @@
 
   const MIX_STORAGE_KEY = "doxtr:saffron:mix:v1";
 
+  const NUTRIENT_KEY_ORDER = [
+    "calories",
+    "proteinContent",
+    "carbohydrateContent",
+    "fatContent",
+    "saturatedFatContent",
+    "fiberContent",
+    "sugarContent",
+    "sodiumContent",
+    "cholesterolContent",
+  ];
+
+  const NUTRIENT_KEY_META = {
+    calories: { label: "Calories", unit: "kcal" },
+    proteinContent: { label: "Protein", unit: "g" },
+    carbohydrateContent: { label: "Carbs", unit: "g" },
+    fatContent: { label: "Fat", unit: "g" },
+    saturatedFatContent: { label: "Saturated Fat", unit: "g" },
+    fiberContent: { label: "Fiber", unit: "g" },
+    sugarContent: { label: "Sugar", unit: "g" },
+    sodiumContent: { label: "Sodium", unit: "mg" },
+    cholesterolContent: { label: "Cholesterol", unit: "mg" },
+  };
+
   function parseDecimal(raw) {
     if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
     const text = String(raw || "").trim().replace(/\s*g$/i, "").replace(",", ".");
@@ -101,6 +125,75 @@
     };
   }
 
+  /**
+   * Compute live recipe nutrition directly from per-ingredient breakdown records
+   * (supports toggling individual ingredients on/off and editing grams independently).
+   */
+  function computeIngredientMixProfile(ingredients, eatenGrams, totalWeightOverride) {
+    const totalsByKey = new Map();
+    const itemNutrientsByIndex = {};
+    let sumWeightG = 0;
+
+    (ingredients || []).forEach((ing) => {
+      if (!ing || ing.status !== "matched") return;
+      const idx = ing.index !== undefined ? ing.index : -1;
+      if (ing.included === false) {
+        itemNutrientsByIndex[idx] = {};
+        return;
+      }
+      const grams = parseDecimal(ing.grams);
+      if (grams === null || grams <= 0) {
+        itemNutrientsByIndex[idx] = {};
+        return;
+      }
+      sumWeightG += grams;
+      const factor = grams / 100;
+      const p100 = ing.per_100g || {};
+      const itemMap = {};
+      Object.keys(p100).forEach((key) => {
+        const val100 = parseDecimal(p100[key]);
+        if (val100 === null) return;
+        const contrib = val100 * factor;
+        itemMap[key] = contrib;
+        totalsByKey.set(key, (totalsByKey.get(key) || 0) + contrib);
+      });
+      itemNutrientsByIndex[idx] = itemMap;
+    });
+
+    const overrideW = parseDecimal(totalWeightOverride);
+    const totalWeightG = overrideW !== null && overrideW > 0 ? overrideW : sumWeightG;
+    const eaten = Math.max(0, parseDecimal(eatenGrams) || 0);
+    const ratio100 = totalWeightG > 0 ? 100 / totalWeightG : 0;
+    const ratioEaten = totalWeightG > 0 ? eaten / totalWeightG : 0;
+
+    const orderedKeys = NUTRIENT_KEY_ORDER.filter((k) => totalsByKey.has(k));
+    totalsByKey.forEach((_, k) => {
+      if (orderedKeys.indexOf(k) === -1) orderedKeys.push(k);
+    });
+
+    const total = [];
+    const per100g = [];
+    const perPortion = [];
+    orderedKeys.forEach((key) => {
+      const meta = NUTRIENT_KEY_META[key] || { label: key, unit: "" };
+      const valTot = totalsByKey.get(key) || 0;
+      total.push({ key, label: meta.label, unit: meta.unit, value: valTot });
+      per100g.push({ key, label: meta.label, unit: meta.unit, value: valTot * ratio100 });
+      perPortion.push({ key, label: meta.label, unit: meta.unit, value: valTot * ratioEaten });
+    });
+
+    return {
+      sumWeightG,
+      totalWeightG,
+      eatenGrams: eaten,
+      batchPercent: totalWeightG > 0 ? Math.round(ratioEaten * 1000) / 10 : 0,
+      total,
+      per100g,
+      perPortion,
+      itemNutrientsByIndex,
+    };
+  }
+
   // -------------------------------------------------------------------------
   // Browser DOM Controller: In-Card Calculator + Cross-Recipe Mix Bowl Modal
   // -------------------------------------------------------------------------
@@ -170,18 +263,96 @@
           },
         ];
 
+    const baseIngredients = Array.isArray(payload.ingredientBreakdown)
+      ? payload.ingredientBreakdown.map((it) => ({
+          index: it.index,
+          name: it.name,
+          status: it.status,
+          grams: Number(it.grams) || 0,
+          included: it.included !== false && it.status === "matched",
+          per_100g: Object.assign({}, it.per_100g || {}),
+        }))
+      : [];
+    const hasMatchedIngredients = baseIngredients.some((it) => it.status === "matched");
     let liveComponents = baseComponents.map((c) => Object.assign({}, c));
+    let liveIngredients = baseIngredients.map((it) => Object.assign({}, it));
+    let ingredientMode = Boolean(payload.isAutoCalculated && hasMatchedIngredients);
+    let ingredientsDirty = false;
+    let currentScale = 1;
     let totalWeightOverride = null;
     const eatenInput = el.querySelector("[data-saffron-nutr-eaten]");
     const totalInput = el.querySelector("[data-saffron-nutr-total-weight]");
     const compInputs = Array.from(el.querySelectorAll("[data-saffron-comp-weight]"));
+    const ingRows = Array.from(el.querySelectorAll("[data-saffron-nutr-ing-row]"));
+    const ingChecks = Array.from(el.querySelectorAll("[data-saffron-nutr-ing-include]"));
+    const ingInputs = Array.from(el.querySelectorAll("[data-saffron-nutr-ing-grams]"));
+    const resetIngBtn = el.querySelector("[data-saffron-nutr-ing-reset]");
+    const bdStatusEl = el.querySelector("[data-saffron-nutr-bd-status]");
     const badgeEl = el.querySelector("[data-saffron-nutr-badge]");
     const pctEl = el.querySelector("[data-saffron-nutr-pct]");
     const addMixBtn = el.querySelector("[data-saffron-add-to-mix]");
 
+    function formatIngMacros(nutrMap) {
+      if (!nutrMap) return "";
+      const parts = [];
+      if (nutrMap.calories !== undefined) {
+        parts.push(formatNutrientNumber(nutrMap.calories, "kcal", decSep) + " kcal");
+      }
+      [
+        ["proteinContent", "P"],
+        ["carbohydrateContent", "C"],
+        ["fatContent", "F"],
+      ].forEach(([key, short]) => {
+        if (nutrMap[key] !== undefined) {
+          parts.push(short + " " + formatNutrientNumber(nutrMap[key], "g", decSep) + "g");
+        }
+      });
+      return parts.join(" · ");
+    }
+
     function activeProfile() {
       const eaten = eatenInput ? parseDecimal(eatenInput.value) || 0 : 100;
+      if (ingredientMode) {
+        return computeIngredientMixProfile(liveIngredients, eaten, totalWeightOverride);
+      }
       return computeMixProfile(liveComponents, eaten, totalWeightOverride);
+    }
+
+    function syncBreakdownRows(skipEl) {
+      if (!hasMatchedIngredients) return;
+      const ingProf = computeIngredientMixProfile(liveIngredients, 100, null);
+      const byIdx = new Map();
+      liveIngredients.forEach((it) => byIdx.set(it.index, it));
+
+      ingRows.forEach((row) => {
+        const idx = parseInt(row.dataset.ingIndex || "-1", 10);
+        const item = byIdx.get(idx);
+        if (!item) return;
+        const excluded = item.included === false;
+        row.classList.toggle("is-excluded", excluded);
+        const cb = row.querySelector("[data-saffron-nutr-ing-include]");
+        if (cb && cb !== skipEl) cb.checked = !excluded;
+        const inp = row.querySelector("[data-saffron-nutr-ing-grams]");
+        if (inp && inp !== skipEl) {
+          inp.value = formatNutrientNumber(item.grams, "g", decSep);
+        }
+        const macEl = row.querySelector("[data-saffron-nutr-ing-macros]");
+        if (macEl) {
+          macEl.textContent = excluded
+            ? "excluded"
+            : formatIngMacros(ingProf.itemNutrientsByIndex[idx] || {});
+        }
+      });
+      if (resetIngBtn) resetIngBtn.hidden = !ingredientsDirty;
+      if (bdStatusEl) {
+        if (ingredientsDirty) {
+          bdStatusEl.textContent = "Custom ingredient adjustment active — nutrition recalculated live.";
+        } else if (payload.isAutoCalculated) {
+          bdStatusEl.textContent = "Calculated automatically from ingredients — uncheck or edit grams to update nutrition live.";
+        } else {
+          bdStatusEl.textContent = "Recipe defines manual nutrition values above — edit or toggle any row to calculate from ingredients.";
+        }
+      }
     }
 
     function render(skipEl) {
@@ -190,7 +361,7 @@
         totalInput.value = formatNutrientNumber(prof.totalWeightG, "g", decSep);
       }
       if (badgeEl && prof.totalWeightG > 0) {
-        const est = payload.isEstimated && !hasComponents ? "est. " : "";
+        const est = ((payload.isEstimated && !hasComponents) || (ingredientMode && totalWeightOverride === null)) ? "est. " : "";
         badgeEl.textContent = est + formatNutrientNumber(prof.totalWeightG, "g", decSep) + " g mixed";
       }
       if (pctEl && prof.totalWeightG > 0) {
@@ -214,6 +385,7 @@
         if (valEl && pVal) valEl.textContent = formatNutrient(pVal.value, pVal.unit, decSep);
         if (p100El && r100) p100El.textContent = "Per 100 g: " + formatNutrient(r100.value, r100.unit, decSep);
       });
+      syncBreakdownRows(skipEl);
     }
 
     if (eatenInput) {
@@ -250,6 +422,47 @@
       });
     });
 
+    ingChecks.forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const idx = parseInt(cb.dataset.ingIndex || "-1", 10);
+        const target = liveIngredients.find((it) => it.index === idx);
+        if (!target) return;
+        target.included = cb.checked;
+        ingredientMode = true;
+        ingredientsDirty = true;
+        totalWeightOverride = null;
+        render(cb);
+      });
+    });
+
+    ingInputs.forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const idx = parseInt(inp.dataset.ingIndex || "-1", 10);
+        const newG = parseDecimal(inp.value);
+        const target = liveIngredients.find((it) => it.index === idx);
+        if (!target || newG === null || newG < 0) return;
+        target.grams = newG;
+        target.included = newG > 0;
+        ingredientMode = true;
+        ingredientsDirty = true;
+        totalWeightOverride = null;
+        render(inp);
+      });
+      inp.addEventListener("change", () => render(null));
+    });
+
+    if (resetIngBtn) {
+      resetIngBtn.addEventListener("click", () => {
+        liveIngredients = baseIngredients.map((it) =>
+          Object.assign({}, it, { grams: it.grams * currentScale })
+        );
+        ingredientMode = Boolean(payload.isAutoCalculated && hasMatchedIngredients);
+        ingredientsDirty = false;
+        totalWeightOverride = null;
+        render(null);
+      });
+    }
+
     el.querySelectorAll("[data-saffron-nutr-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.saffronNutrPreset;
@@ -267,6 +480,7 @@
     if (recipeCard) {
       recipeCard.addEventListener("saffron:scaled", (ev) => {
         const factor = (ev.detail && ev.detail.scaleFactor) || 1;
+        currentScale = factor;
         liveComponents = baseComponents.map((baseC) => ({
           name: baseC.name,
           weightG: baseC.weightG * factor,
@@ -277,6 +491,10 @@
             unit: n.unit,
           })),
         }));
+        liveIngredients = baseIngredients.map((it) =>
+          Object.assign({}, it, { grams: it.grams * factor })
+        );
+        ingredientsDirty = false;
         totalWeightOverride = null;
         compInputs.forEach((inp) => {
           const idx = parseInt(inp.dataset.compIndex || "0", 10);
@@ -604,6 +822,7 @@
     formatNutrientNumber,
     formatNutrient,
     computeMixProfile,
+    computeIngredientMixProfile,
     initNutritionCard,
     openMixModal,
     boot,

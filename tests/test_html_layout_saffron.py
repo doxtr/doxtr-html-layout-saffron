@@ -309,7 +309,36 @@ const prof800 = mix.computeMixProfile(comps, 100, 800);
 assert.strictEqual(prof800.totalWeightG, 800);
 assert.strictEqual(mix.formatNutrient(prof800.per100g[0].value, "kcal", "."), "166 kcal");
 
+// Live ingredient-level recalculation (Option C)
+const ingList = [
+  {{ index: 0, name: "Olive oil", status: "matched", included: true, grams: 100, per_100g: {{ calories: 884, fatContent: 100, proteinContent: 0, carbohydrateContent: 0 }} }},
+  {{ index: 1, name: "Parsley", status: "matched", included: true, grams: 50, per_100g: {{ calories: 36, fatContent: 0.79, proteinContent: 2.97, carbohydrateContent: 6.33 }} }},
+  {{ index: 2, name: "Boiling water", status: "skipped_medium", included: false, grams: 0, per_100g: {{}} }},
+];
+const ipFull = mix.computeIngredientMixProfile(ingList, 100);
+assert.strictEqual(ipFull.totalWeightG, 150);
+assert.strictEqual(Math.round(ipFull.total[0].value), 902);
+// Halve olive oil -> 50 g oil + 50 g parsley = 100 g total, 460 kcal
+const ingHalf = ingList.map(it => it.index === 0 ? Object.assign({{}}, it, {{ grams: 50 }}) : it);
+const ipHalf = mix.computeIngredientMixProfile(ingHalf, 50);
+assert.strictEqual(ipHalf.totalWeightG, 100);
+assert.strictEqual(Math.round(ipHalf.total[0].value), 460);
+assert.strictEqual(Math.round(ipHalf.perPortion[0].value), 230);
+// Exclude olive oil completely
+const ingNoOil = ingList.map(it => it.index === 0 ? Object.assign({{}}, it, {{ included: false }}) : it);
+const ipNoOil = mix.computeIngredientMixProfile(ingNoOil, 50);
+assert.strictEqual(ipNoOil.totalWeightG, 50);
+assert.strictEqual(Math.round(ipNoOil.total[0].value), 18);
+// Override total cooked weight
+const ipOverride = mix.computeIngredientMixProfile(ingList, 100, 200);
+assert.strictEqual(ipOverride.totalWeightG, 200);
+assert.strictEqual(Math.round(ipOverride.per100g[0].value), 451);
+
 console.log("JS_TIMERS_AND_MIX_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_TIMERS_AND_MIX_OK" in proc.stdout
+
+    css_txt = (static_dir / "doxtr-saffron.css").read_text(encoding="utf-8")
+    for tok in (".saffron-nutr-source", ".saffron-nutr-breakdown", ".saffron-nutr-bd-row"):
+        assert tok in css_txt

@@ -392,15 +392,20 @@
     .saffron-scale-status {
       grid-column: 1 / -1;
     }
+    .saffron-nutrition {
+      grid-column: 1 / -1;
+      order: 10;
+    }
+    .saffron-schema-footer {
+      grid-column: 1 / -1;
+      order: 20;
+    }
     .saffron-ingredients-panel {
       grid-column: 1;
-      grid-row: auto / span 8;
-      position: sticky;
-      top: calc(var(--doxtr-header-h, 4.1rem) + 1rem);
+      grid-row: auto / span 3;
     }
     .saffron-steps-panel,
     .saffron-equipment,
-    .saffron-nutrition,
     .saffron-note,
     .saffron-recipe > p {
       grid-column: 2;
@@ -1072,6 +1077,126 @@
     color: var(--dd-text-muted);
     margin-top: 0.15rem;
   }
+  .saffron-nutr-source {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--dd-secondary) 45%, var(--dd-border));
+    background-color: color-mix(in oklab, var(--dd-secondary) 12%, var(--dd-bg));
+    color: var(--dd-secondary);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .saffron-nutr-breakdown {
+    margin-top: 0.75rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 8px;
+    background-color: var(--dd-bg);
+    overflow: hidden;
+  }
+  .saffron-nutr-bd-summary {
+    padding: 0.52rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    cursor: pointer;
+    list-style-position: inside;
+    background-color: color-mix(in oklab, var(--dd-surface-alt) 55%, var(--dd-bg));
+  }
+  .saffron-nutr-bd-summary:hover {
+    color: var(--dd-primary);
+  }
+  .saffron-nutr-bd-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding: 0.45rem 0.75rem;
+    border-top: 1px solid var(--dd-border);
+    border-bottom: 1px solid var(--dd-border);
+    font-size: 0.76rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-nutr-bd-status {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .saffron-nutr-bd-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .saffron-nutr-bd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--dd-border) 65%, transparent);
+    font-size: 0.8rem;
+    color: var(--dd-text);
+  }
+  .saffron-nutr-bd-row:last-child {
+    border-bottom: 0;
+  }
+  .saffron-nutr-bd-row.is-excluded {
+    opacity: 0.55;
+  }
+  .saffron-nutr-bd-row.is-excluded .saffron-nutr-bd-name {
+    text-decoration: line-through;
+  }
+  .saffron-nutr-bd-row.is-muted {
+    color: var(--dd-text-muted);
+    background-color: color-mix(in oklab, var(--dd-surface) 50%, var(--dd-bg));
+  }
+  .saffron-nutr-bd-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    flex: 1 1 12rem;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .saffron-nutr-bd-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .saffron-nutr-bd-name {
+    font-weight: 700;
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+  }
+  .saffron-nutr-bd-match {
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .saffron-nutr-bd-badge {
+    display: inline-block;
+    padding: 0.08rem 0.38rem;
+    border-radius: 4px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text-muted);
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.66rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .saffron-nutr-bd-macros {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    margin-inline-start: auto;
+  }
 
   .saffron-note {
     padding: 0.95rem 1.15rem;
@@ -1377,6 +1502,7 @@
     .saffron-finder-panel,
     .saffron-nutr-calc,
     .saffron-comp-list,
+    .saffron-nutr-breakdown,
     .saffron-add-mix-btn,
     .saffron-jsonld-download,
     .saffron-schema-footer,
@@ -1408,9 +1534,11 @@
     }
     .saffron-steps-panel,
     .saffron-equipment,
-    .saffron-nutrition,
     .saffron-note {
       grid-column: 2 !important;
+    }
+    .saffron-nutrition {
+      grid-column: 1 / -1 !important;
     }
     .saffron-qty-input,
     .saffron-qty-unit {

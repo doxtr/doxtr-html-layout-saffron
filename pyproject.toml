@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doxtr-html-layout-saffron"
-version = "0.3.0"
+version = "0.4.0"
 description = "Saffron editorial food-blog HTML5 layout with instant recipe finder and any-field live quantity recalculator"
 readme = "README.md"
 requires-python = ">=3.10"
