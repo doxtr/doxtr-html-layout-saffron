@@ -9,6 +9,10 @@
       <button type="button" class="saffron-dock-btn" data-saffron-timer-dock-close aria-label="Minimize timer dock">_</button>
     </div>
   </div>
+  <div class="saffron-dock-alarm-banner" data-saffron-timer-alarm-banner hidden>
+    <span class="saffron-dock-alarm-text" data-saffron-timer-alarm-text>🔔 Timer finished!</span>
+    <button type="button" class="saffron-dock-btn is-alarm-stop" data-saffron-timer-stop-alarm>Stop Alarm</button>
+  </div>
   <div class="saffron-dock-list" data-saffron-timer-list></div>
   <form class="saffron-dock-add" data-saffron-timer-custom-form>
     <input type="text" class="saffron-dock-input" data-saffron-timer-custom-label placeholder="Label (e.g. Pasta water)" aria-label="Custom timer label" />
@@ -16,7 +20,16 @@
     <button type="submit" class="saffron-dock-btn is-primary">+ Start</button>
   </form>
   <div class="saffron-dock-footer">
-    <button type="button" class="saffron-dock-btn" data-saffron-timer-notify-btn>Enable Browser Alerts</button>
+    <div class="saffron-dock-controls">
+      <button type="button" class="saffron-dock-btn is-active" data-saffron-timer-sound-toggle aria-pressed="true">🔊 Sound On</button>
+      <select class="saffron-dock-select" data-saffron-timer-tone aria-label="Alarm sound">
+        <option value="alarm">Kitchen Alarm</option>
+        <option value="bell">Kitchen Bell</option>
+        <option value="chime">Gentle Chime</option>
+      </select>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-sound-test title="Preview alarm sound">Test</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-notify-btn>Enable Browser Alerts</button>
+    </div>
     <span class="saffron-dock-note">Persists across pages &amp; tabs. For alerts when the browser is closed, click <strong>Alarm (.ics)</strong>.</span>
   </div>
 </aside>

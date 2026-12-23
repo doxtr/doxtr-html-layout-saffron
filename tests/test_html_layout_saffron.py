@@ -46,6 +46,10 @@ html_theme = "doxtr_saffron"
     assert (out1 / "_static" / "doxtr-recipe-finder.js").is_file()
     assert (out1 / "_static" / "doxtr-recipes-index.json").is_file()
     assert (out1 / "doxtr-saffron-sw.js").is_file()
+    assert "data-saffron-timer-sound-toggle" in idx1
+    assert "data-saffron-timer-tone" in idx1
+    assert "data-saffron-timer-sound-test" in idx1
+    assert "data-saffron-timer-stop-alarm" in idx1
 
     # Announcement banner override must work
     out1b = tmp_path / "out_banner"
@@ -241,6 +245,35 @@ assert(ics.includes("BEGIN:VCALENDAR"));
 assert(ics.includes("BEGIN:VALARM"));
 assert(ics.includes("TRIGGER:PT0S"));
 assert(ics.includes("Spaghetti Bolognese"));
+
+// Alarm sound settings, tones, silenced lifecycle, and PCM WAV synthesis
+assert.deepStrictEqual(Object.keys(timers.ALARM_TONES), ["alarm", "bell", "chime"]);
+const mem = new Map();
+const mockStorage = {{
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+}};
+assert.deepStrictEqual(timers.loadSoundSettings(mockStorage), {{ enabled: true, tone: "alarm" }});
+timers.saveSoundSettings({{ enabled: false, tone: "bell" }}, mockStorage);
+assert.deepStrictEqual(timers.loadSoundSettings(mockStorage), {{ enabled: false, tone: "bell" }});
+timers.saveSoundSettings({{ enabled: true, tone: "unknown" }}, mockStorage);
+assert.deepStrictEqual(timers.loadSoundSettings(mockStorage), {{ enabled: true, tone: "alarm" }});
+
+assert.strictEqual(timers.hasRingingTimers(recMid.timers), false);
+assert.strictEqual(timers.hasRingingTimers(recEnd.timers), true);
+assert.strictEqual(recEnd.timers[1].silenced, false);
+const silencedList = recEnd.timers.map((t) => (t.id === "bolognese::1" ? Object.assign({{}}, t, {{ silenced: true }}) : t));
+assert.strictEqual(timers.hasRingingTimers(silencedList), false);
+
+for (const tone of ["alarm", "bell", "chime"]) {{
+  const uri = timers.buildAlarmWavDataUri(tone);
+  assert(uri.startsWith("data:audio/wav;base64,"), "bad prefix for " + tone);
+  const raw = Buffer.from(uri.slice("data:audio/wav;base64,".length), "base64");
+  assert(raw.length > 10000, "wav too short for " + tone + ": " + raw.length);
+  assert.strictEqual(raw.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.strictEqual(raw.subarray(8, 16).toString("ascii"), "WAVEfmt ");
+  assert.strictEqual(raw.subarray(36, 40).toString("ascii"), "data");
+}}
 
 // Mixed nutrition: 500 g spaghetti + 375 g bolognese -> 100 g & 135 g
 const comps = [

@@ -39,8 +39,16 @@ self.addEventListener("message", (event) => {
           : "Your kitchen timer finished.",
         tag: timer.id,
         requireInteraction: true,
+        silent: false,
         data: { url: timer.recipeUrl || rootUrl },
       });
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+        clients.forEach((client) => {
+          try {
+            client.postMessage({ type: "TIMER_EXPIRED", timerId: timer.id });
+          } catch (_) {}
+        });
+      }).catch(() => {});
     }, Math.max(0, delayMs));
     scheduledHandles.set(timer.id, handle);
   });
