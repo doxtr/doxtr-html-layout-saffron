@@ -1508,7 +1508,10 @@
     .saffron-schema-footer,
     .saffron-timer-dock,
     #doxtr-mix-modal,
-    #doxtr-search-modal {
+    #doxtr-remix-modal,
+    #doxtr-search-modal,
+    [data-saffron-remix-recipe],
+    [data-saffron-open-remix] {
       display: none !important;
     }
     .doxtr-saffron-body {
@@ -1869,14 +1872,284 @@
   }
   .saffron-mix-eaten-bar { margin-bottom: 0; }
 
+  /* Recipe Remix & Import Modal */
+  .saffron-remix-modal {
+    width: min(96vw, 56rem);
+    max-height: 92vh;
+  }
+  .saffron-remix-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+  .saffron-remix-modal .doxtr-search-dialog-head {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .saffron-remix-modal [data-saffron-remix-close] {
+    flex-shrink: 0;
+  }
+  .saffron-remix-head-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .saffron-remix-subtitle {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-remix-subtitle code {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.76rem;
+    color: var(--dd-primary);
+  }
+  .saffron-remix-tabs {
+    display: flex;
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--dd-border);
+    padding-bottom: 0.45rem;
+  }
+  .saffron-remix-tab {
+    padding: 0.36rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .saffron-remix-tab:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+  }
+  .saffron-remix-tab[aria-selected="true"],
+  .saffron-remix-tab.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-remix-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .saffron-remix-panel[hidden] { display: none; }
+  .saffron-remix-source-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .saffron-remix-source-bar .saffron-finder-select {
+    flex: 1 1 12rem;
+    min-height: 34px;
+  }
+  .saffron-remix-inline-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--dd-text-muted);
+  }
+  .saffron-remix-chapter-input {
+    width: 8.5rem;
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.8rem;
+  }
+  .saffron-remix-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 0.75rem;
+  }
+  .saffron-remix-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    min-width: 0;
+  }
+  .saffron-remix-field small {
+    font-weight: 400;
+    color: var(--dd-text-muted);
+  }
+  .saffron-remix-field code {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.74rem;
+    color: var(--dd-primary);
+  }
+  .saffron-remix-span-2 {
+    grid-column: 1 / -1;
+  }
+  .saffron-remix-textarea {
+    resize: vertical;
+    min-height: 3.4rem;
+    line-height: 1.4;
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.84rem;
+  }
+  .saffron-remix-mono {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.8rem;
+  }
+  .saffron-remix-preview-wrap {
+    border: 1px solid var(--dd-border);
+    border-radius: 8px;
+    background-color: var(--dd-surface);
+    overflow: hidden;
+  }
+  .saffron-remix-preview-wrap summary {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    cursor: pointer;
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-remix-preview {
+    margin: 0;
+    padding: 0.75rem;
+    max-height: 16rem;
+    overflow: auto;
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: var(--dd-text);
+    background-color: var(--dd-bg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .saffron-remix-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.7rem 0.1rem 0.95rem;
+    border-top: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    box-shadow: 0 -8px 18px -12px color-mix(in oklab, #000000 26%, transparent);
+  }
+  .saffron-remix-primary-btn {
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-primary);
+    background-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .saffron-remix-primary-btn:hover {
+    filter: brightness(1.06);
+  }
+  .saffron-remix-primary-btn code {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.78rem;
+    color: inherit;
+    background: transparent;
+  }
+  .saffron-remix-github-btn {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .saffron-remix-github-btn[hidden] { display: none; }
+  .saffron-remix-status {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--dd-secondary);
+    margin-inline-start: auto;
+  }
+  .saffron-remix-status.is-error {
+    color: var(--dd-danger, #a62626);
+  }
+  .saffron-remix-import-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .saffron-remix-import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .saffron-bookmarklet-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--dd-border);
+    border-left: 3px solid var(--dd-accent);
+    border-radius: 10px;
+    background-color: var(--dd-surface);
+  }
+  .saffron-bookmarklet-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .saffron-bookmarklet-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.34rem 0.85rem;
+    border-radius: 999px;
+    border: 1.5px dashed var(--dd-primary);
+    background-color: color-mix(in oklab, var(--dd-primary) 12%, var(--dd-bg));
+    color: var(--dd-primary);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: grab;
+  }
+  .saffron-bookmarklet-chip:hover {
+    background-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+    border-style: solid;
+  }
+  .saffron-bookmarklet-steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.82rem;
+    line-height: 1.48;
+    color: var(--dd-text);
+  }
+  .saffron-bookmarklet-cli {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+    overflow-wrap: anywhere;
+  }
+  .saffron-bookmarklet-cli code {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.74rem;
+    color: var(--dd-primary);
+  }
+
   @media (max-width: 640px) {
     .doxtr-saffron-header .doxtr-header-inner {
-      gap: 0.25rem;
-      padding-inline: 0.45rem;
+      gap: 0.2rem;
+      padding-inline: 0.4rem;
     }
     .doxtr-saffron-header .doxtr-header-start,
     .doxtr-saffron-header .doxtr-header-end {
-      gap: 0.22rem;
+      gap: 0.18rem;
       min-width: 0;
     }
     .doxtr-saffron-header .doxtr-brand-logo,
@@ -1888,26 +2161,36 @@
       display: none;
     }
     .doxtr-saffron-header .saffron-header-pill {
-      min-width: 2.1rem;
-      height: 2.1rem;
-      padding: 0 0.35rem;
-      gap: 0.15rem;
+      min-width: 1.95rem;
+      height: 1.95rem;
+      padding: 0 0.28rem;
+      gap: 0.12rem;
       justify-content: center;
     }
     .doxtr-saffron-header .doxtr-brand-name {
-      font-size: 0.98rem;
-      max-width: 8.6rem;
+      font-size: 0.92rem;
+      max-width: 6.6rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .doxtr-saffron-header .doxtr-search-trigger {
-      min-width: 2.1rem;
-      width: 2.1rem;
-      height: 2.1rem;
+      min-width: 1.95rem;
+      width: 1.95rem;
+      height: 1.95rem;
       padding: 0;
       gap: 0;
       justify-content: center;
+    }
+    .saffron-remix-form-grid {
+      grid-template-columns: 1fr;
+    }
+    .saffron-remix-modal {
+      width: 97vw;
+    }
+    .saffron-remix-actions {
+      position: static;
+      box-shadow: none;
     }
     .doxtr-saffron-header .doxtr-search-trigger::before {
       content: "⌕";

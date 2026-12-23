@@ -1,0 +1,190 @@
+<dialog id="doxtr-remix-modal" class="doxtr-search-modal saffron-remix-modal" aria-labelledby="saffron-remix-title">
+  <div class="doxtr-search-dialog-card saffron-remix-card">
+    <div class="doxtr-search-dialog-head">
+      <div class="saffron-remix-head-copy">
+        <h2 id="saffron-remix-title" class="doxtr-search-dialog-title">Remix &amp; Create Recipe</h2>
+        <p class="saffron-remix-subtitle">Generate clean <code>schema.org/Recipe</code> JSON-LD offline — drop the file into any chapter folder.</p>
+      </div>
+      <button type="button" class="saffron-dock-btn" data-saffron-remix-close aria-label="Close recipe remix modal">Close</button>
+    </div>
+
+    <div class="saffron-remix-tabs" role="tablist" aria-label="Recipe editor mode">
+      <button
+        type="button"
+        role="tab"
+        id="saffron-remix-tab-btn-editor"
+        class="saffron-remix-tab"
+        data-saffron-remix-tab="editor"
+        aria-selected="true"
+        aria-controls="saffron-remix-panel-editor"
+      >Edit / Remix</button>
+      <button
+        type="button"
+        role="tab"
+        id="saffron-remix-tab-btn-import"
+        class="saffron-remix-tab"
+        data-saffron-remix-tab="import"
+        aria-selected="false"
+        aria-controls="saffron-remix-panel-import"
+      >Import / Bookmarklet</button>
+    </div>
+
+    <section
+      id="saffron-remix-panel-editor"
+      class="saffron-remix-panel"
+      role="tabpanel"
+      aria-labelledby="saffron-remix-tab-btn-editor"
+      data-saffron-remix-panel="editor"
+    >
+      <div class="saffron-remix-source-bar">
+        <select class="saffron-finder-select" data-saffron-remix-source-select aria-label="Load an existing cookbook recipe as base">
+          <option value="">Start from cookbook recipe…</option>
+        </select>
+        <button type="button" class="saffron-chip-btn" data-saffron-remix-blank>Blank Recipe</button>
+        <label class="saffron-remix-inline-field">
+          <span>Folder</span>
+          <input type="text" class="saffron-finder-input saffron-remix-chapter-input" data-saffron-remix-chapter placeholder="mains" aria-label="Chapter folder name" />
+        </label>
+      </div>
+
+      <form class="saffron-remix-form" data-saffron-remix-form autocomplete="off">
+        <div class="saffron-remix-form-grid">
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Recipe Title</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-name placeholder="e.g. Spicy Arrabbiata Bolognese" required />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Slug / Filename (<code>.jsonld</code>)</span>
+            <input type="text" class="saffron-finder-input saffron-remix-mono" data-saffron-remix-slug placeholder="spicy-arrabbiata-bolognese" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Yield</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-yield placeholder="4 portions" />
+          </label>
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Subtitle (optional)</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-subtitle placeholder="Short editorial tagline" />
+          </label>
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Summary / Description</span>
+            <textarea rows="2" class="saffron-finder-input saffron-remix-textarea" data-saffron-remix-description placeholder="One or two inviting sentences about the dish."></textarea>
+          </label>
+          <label class="saffron-remix-field">
+            <span>Prep Time</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-prep placeholder="15 min" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Cook Time</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-cook placeholder="40 min" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Rest / Rise (optional)</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-rest placeholder="20 min" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Difficulty</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-difficulty placeholder="Easy" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Course / Category</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-course placeholder="Mains" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Cuisine</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-cuisine placeholder="Italian" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Diets (comma-separated)</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-diets placeholder="vegetarian, gluten-free" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Tags (comma-separated)</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-tags placeholder="pasta, weeknight, comfort" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Author</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-author placeholder="Your Name" />
+          </label>
+          <label class="saffron-remix-field">
+            <span>Based On / Source</span>
+            <input type="text" class="saffron-finder-input" data-saffron-remix-based-on placeholder="Original recipe URL or ID" />
+          </label>
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Image URL or Path</span>
+            <input type="text" class="saffron-finder-input saffron-remix-mono" data-saffron-remix-image placeholder="../images/my-dish.jpg or https://..." />
+          </label>
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Ingredients <small>(one per line; use <code>[Group Name]</code> for sections)</small></span>
+            <textarea rows="6" class="saffron-finder-input saffron-remix-textarea saffron-remix-mono" data-saffron-remix-ingredients placeholder="[Sauce]&#10;400 g crushed tomatoes&#10;2 tbsp olive oil&#10;2 cloves garlic, minced"></textarea>
+          </label>
+          <label class="saffron-remix-field saffron-remix-span-2">
+            <span>Steps <small>(one step per line; inline times like <code>15 min</code> become timers)</small></span>
+            <textarea rows="6" class="saffron-finder-input saffron-remix-textarea" data-saffron-remix-steps placeholder="Heat 2 tbsp olive oil over medium heat.&#10;Simmer tomatoes for 20 min until glossy."></textarea>
+          </label>
+          <label class="saffron-remix-field">
+            <span>Equipment <small>(one per line or comma-separated)</small></span>
+            <textarea rows="3" class="saffron-finder-input saffron-remix-textarea" data-saffron-remix-equipment placeholder="Dutch oven&#10;Chef's knife"></textarea>
+          </label>
+          <label class="saffron-remix-field">
+            <span>Chef's Note / Tip (optional)</span>
+            <textarea rows="3" class="saffron-finder-input saffron-remix-textarea" data-saffron-remix-note placeholder="Storage tips, swaps, or serving suggestions."></textarea>
+          </label>
+        </div>
+      </form>
+
+      <details class="saffron-remix-preview-wrap">
+        <summary>Live <code>schema.org/Recipe</code> JSON-LD Preview</summary>
+        <pre class="saffron-remix-preview" data-saffron-remix-preview></pre>
+      </details>
+
+      <div class="saffron-remix-actions">
+        <button type="button" class="saffron-remix-primary-btn" data-saffron-remix-download>Download <code>recipe.jsonld</code></button>
+        <button type="button" class="saffron-chip-btn" data-saffron-remix-copy>Copy JSON-LD</button>
+        <a class="saffron-chip-btn saffron-remix-github-btn" data-saffron-remix-github href="#" target="_blank" rel="noopener noreferrer" hidden>Open in GitHub</a>
+        <span class="saffron-remix-status" data-saffron-remix-status role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section
+      id="saffron-remix-panel-import"
+      class="saffron-remix-panel"
+      role="tabpanel"
+      aria-labelledby="saffron-remix-tab-btn-import"
+      data-saffron-remix-panel="import"
+      hidden
+    >
+      <div class="saffron-remix-import-box">
+        <label class="saffron-remix-field">
+          <span>Paste JSON-LD, saved webpage HTML, or plain-text recipe</span>
+          <textarea
+            rows="7"
+            class="saffron-finder-input saffron-remix-textarea saffron-remix-mono"
+            data-saffron-remix-import-input
+            placeholder='Paste {"@type": "Recipe", ...}, full blog HTML containing application/ld+json or Microdata, or plain text with Ingredients: / Steps:'
+          ></textarea>
+        </label>
+        <div class="saffron-remix-import-actions">
+          <button type="button" class="saffron-remix-primary-btn" data-saffron-remix-import-parse>Load into Editor</button>
+          <span class="saffron-remix-status" data-saffron-remix-import-status role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="saffron-bookmarklet-card">
+        <div class="saffron-bookmarklet-head">
+          <strong>One-Drag Browser Bookmarklet</strong>
+          <a class="saffron-bookmarklet-chip" data-saffron-bookmarklet href="#" title="Drag this pill to your browser bookmarks bar">&#10022; Import to Saffron</a>
+          <button type="button" class="saffron-chip-btn" data-saffron-bookmarklet-copy>Copy Bookmarklet URL</button>
+        </div>
+        <ol class="saffron-bookmarklet-steps">
+          <li>Drag <strong>&#10022; Import to Saffron</strong> to your bookmarks bar (or copy the URL on mobile).</li>
+          <li>Open any recipe page on the web in your browser — works even behind logins or bot walls.</li>
+          <li>Click the bookmarklet to send the recipe straight into this editor as clean JSON-LD.</li>
+        </ol>
+        <p class="saffron-bookmarklet-cli">
+          Prefer the terminal? Run:
+          <code>doxtr-saffron recipe import &lt;url&gt; --out source/mains --download-image</code>
+        </p>
+      </div>
+    </section>
+  </div>
+</dialog>

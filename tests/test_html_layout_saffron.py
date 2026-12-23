@@ -342,3 +342,138 @@ console.log("JS_TIMERS_AND_MIX_OK");
     css_txt = (static_dir / "doxtr-saffron.css").read_text(encoding="utf-8")
     for tok in (".saffron-nutr-source", ".saffron-nutr-breakdown", ".saffron-nutr-bd-row"):
         assert tok in css_txt
+
+
+def test_remix_modal_js_bookmarklet_and_css(tmp_path: Path) -> None:
+    static_dir = Path(html_saffron.__file__).resolve().parent / "static"
+    remix_js = static_dir / "doxtr-recipe-remix.js"
+    assert remix_js.is_file()
+    partial_html = Path(html_saffron.__file__).resolve().parent / "partials" / "remix_modal.html"
+    assert partial_html.is_file()
+    css_txt = (static_dir / "doxtr-saffron.css").read_text(encoding="utf-8")
+    for tok in (".saffron-remix-modal", ".saffron-bookmarklet-chip", ".saffron-remix-tabs"):
+        assert tok in css_txt
+
+    # Ensure HTML build emits Remix modal, header pill, script, and contribute data attrs
+    src = tmp_path / "src_remix"
+    out = tmp_path / "out_remix"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        'project = "RemixBook"\n'
+        'extensions = ["doxtr_html_layout_saffron"]\n'
+        'html_theme = "doxtr_saffron"\n'
+        'doxtr_theme_saffron_contribute_url = "https://github.com/doxtr/doxkitchen"\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("RemixBook\n=========\n\nHi.\n", encoding="utf-8")
+    Sphinx(src, src, out, tmp_path / "dt_r", buildername="html").build(force_all=True)
+    idx_txt = (out / "index.html").read_text(encoding="utf-8")
+    assert "doxtr-remix-modal" in idx_txt
+    assert "data-saffron-open-remix" in idx_txt
+    assert "doxtr-recipe-remix.js" in idx_txt
+    assert (out / "_static" / "doxtr-recipe-remix.js").is_file()
+
+    # Node.js unit tests for pure DoxtrRecipeRemix helpers + bookmarklet syntax validation
+    script = f"""
+const assert = require("assert");
+const remix = require({json.dumps(str(remix_js))});
+
+assert.strictEqual(remix.slugify("Crème Brûlée & Saffron!"), "creme-brulee-saffron");
+assert.strictEqual(remix.formatIsoDuration("1 h 15 min"), "PT1H15M");
+assert.strictEqual(remix.formatIsoDuration("25 min"), "PT25M");
+assert.strictEqual(remix.isoToHumanDuration("PT1H15M"), "1 h 15 min");
+
+const grouped = remix.parseGroupedIngredients("[Pasta]\\n200 g spaghetti\\n\\n[Sauce]\\n300 g tomatoes\\n1 tbsp olive oil");
+assert.strictEqual(grouped.recipeIngredient.length, 3);
+assert.deepStrictEqual(grouped.ingredientGroups, [
+  {{ name: "Pasta", count: 1 }},
+  {{ name: "Sauce", count: 2 }},
+]);
+const roundTrip = remix.formatGroupedIngredients(grouped.recipeIngredient, grouped.ingredientGroups);
+assert(roundTrip.includes("[Pasta]") && roundTrip.includes("[Sauce]"));
+
+const form = remix.schemaToFormState({{
+  "@context": "https://schema.org",
+  "@type": "Recipe",
+  identifier: "ragu",
+  name: "Ragù ½ Pot",
+  prepTime: "PT15M",
+  cookTime: "PT1H15M",
+  recipeCategory: "Mains",
+  image: {{ "@type": "ImageObject", url: "../../_images/ragu.jpg", caption: "Ragù" }},
+  recipeIngredient: ["200 g spaghetti", "300 g beef"],
+  recipeInstructions: [{{ "@type": "HowToStep", text: "Simmer for 45 min." }}],
+  additionalProperty: [{{ "@type": "PropertyValue", name: "ingredientGroups", value: '[{{"name":"Base","count":2}}]' }}],
+  review: [{{ text: "strip me" }}]
+}}, {{ asCopy: true, docname: "mains/ragu" }});
+assert.strictEqual(form.name, "Ragù ½ Pot (Copy)");
+assert.strictEqual(form.chapter, "mains");
+assert.strictEqual(form.image, "../images/ragu.jpg");
+assert.strictEqual(form.prepTime, "15 min");
+assert.strictEqual(form.cookTime, "1 h 15 min");
+
+const outLd = remix.buildRecipeJsonLd(form);
+assert.strictEqual(outLd["@type"], "Recipe");
+assert.strictEqual(outLd.prepTime, "PT15M");
+assert.strictEqual(outLd.cookTime, "PT1H15M");
+assert.strictEqual(outLd.totalTime, "PT1H30M");
+assert.strictEqual(outLd.isBasedOn, "ragu");
+assert.strictEqual(outLd.review, undefined);
+
+// Import parser: JSON-LD, HTML ld+json, Microdata, Plain text
+const p1 = remix.parseImportInput(JSON.stringify({{ "@type": "Recipe", name: "Soup", review: [1] }}));
+assert.strictEqual(p1.format, "json-ld");
+assert.strictEqual(p1.recipe.review, undefined);
+
+const p2 = remix.parseImportInput('<html><script type="application/ld+json">{{"@graph":[{{"@type":"Recipe","name":"Pie"}} ]}}</script></html>');
+assert.strictEqual(p2.format, "json-ld");
+assert.strictEqual(p2.recipe.name, "Pie");
+
+const p3 = remix.parseImportInput('<div itemscope itemtype="https://schema.org/Recipe"><h1 itemprop="name">Salad</h1><li itemprop="recipeIngredient">100 g kale</li><p itemprop="recipeInstructions">Toss.</p></div>');
+assert.strictEqual(p3.format, "microdata");
+assert.strictEqual(p3.recipe.name, "Salad");
+
+const p4 = remix.parseImportInput("Pancakes\\n\\nIngredients:\\n- 200 g flour\\n- 2 eggs\\n\\nSteps:\\n1. Whisk.\\n2. Fry.");
+assert.strictEqual(p4.format, "plain-text");
+assert.strictEqual(p4.recipe.name, "Pancakes");
+assert.strictEqual(p4.recipe.recipeIngredient.length, 2);
+assert.strictEqual(p4.recipe.recipeInstructions.length, 2);
+
+// UTF-8 base64url hash round-trip
+const hash = remix.encodeImportHash({{ "@type": "Recipe", name: "Ragù ½°C Käse" }});
+const dec = remix.decodeImportHash(hash);
+assert.strictEqual(dec.mode, "recipe");
+assert.strictEqual(dec.recipe.name, "Ragù ½°C Käse");
+assert.strictEqual(remix.decodeImportHash("#saffron-import=clipboard").mode, "clipboard");
+
+// GitHub deep link normal & >7500-char fallback
+const ghOk = remix.buildGitHubNewFileUrl({{
+  repoUrl: "https://github.com/doxtr/doxkitchen",
+  branch: "main",
+  sourceDir: "source",
+  chapter: "mains",
+  slug: "my-dish",
+  jsonText: '{{"name":"My Dish"}}',
+}});
+assert.strictEqual(ghOk.valueOmitted, false);
+assert(ghOk.url.startsWith("https://github.com/doxtr/doxkitchen/new/main/source/mains?filename=my-dish.jsonld&value="));
+
+const ghBig = remix.buildGitHubNewFileUrl({{
+  repoUrl: "https://github.com/doxtr/doxkitchen",
+  branch: "main",
+  sourceDir: "source",
+  chapter: "mains",
+  slug: "big-dish",
+  jsonText: "x".repeat(9000),
+}});
+assert.strictEqual(ghBig.valueOmitted, true);
+assert(!ghBig.url.includes("&value="));
+
+// Bookmarklet JS syntax check
+const bm = remix.buildBookmarkletHref("https://doxtr.github.io/doxkitchen/");
+assert(bm.startsWith("javascript:"));
+new Function(bm.slice("javascript:".length));
+console.log("JS_REMIX_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_REMIX_OK" in proc.stdout

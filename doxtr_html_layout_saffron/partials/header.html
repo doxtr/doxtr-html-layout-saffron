@@ -120,6 +120,17 @@
         <span class="saffron-header-pill-label">Mix</span>
         <span class="saffron-header-badge" data-saffron-mix-badge hidden>0</span>
       </button>
+      <button
+        type="button"
+        class="doxtr-icon-btn saffron-header-pill saffron-header-remix-btn"
+        data-saffron-open-remix
+        aria-controls="doxtr-remix-modal"
+        aria-label="Create, import, or remix a recipe"
+        title="Remix, Import, or Create Recipe (.jsonld)"
+      >
+        <span aria-hidden="true">&#9998;</span>
+        <span class="saffron-header-pill-label">Remix</span>
+      </button>
       {%- if theme_show_search_button|tobool %}
       {%- set _search_key = theme_search_shortcut|default('/') %}
       <button
