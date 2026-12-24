@@ -599,6 +599,8 @@ def test_allergen_exclusions_and_weekly_meal_planner_js_and_templates(tmp_path: 
     index_html = (out / "index.html").read_text(encoding="utf-8")
     assert "doxtr-meal-planner.js" in index_html
     assert 'id="doxtr-meal-plan-modal"' in index_html
+    assert "data-saffron-plan-recipe-search" in index_html
+    assert "data-saffron-plan-recipe-list" in index_html
     assert "data-saffron-open-meal-plan" in index_html
     assert "data-saffron-search-exclusions" in index_html
 
@@ -692,6 +694,40 @@ assert.strictEqual(nextStats.weekTotals.calories, 1250);
 const shoppingText = mp.buildWeekShoppingText(plan.entries, recipesById, "2026-12-21");
 assert.ok(shoppingText.includes("spaghetti"));
 assert.ok(shoppingText.includes("squash"));
+
+// Searchable meal-planner combobox filtering & ranking
+const searchable = [
+  {{ id: "hildabroetchen", title: "Hildabrötchen", course: "Desserts", tags: ["cookie"], ingredient_names: ["flour", "quince jelly"] }},
+  {{ id: "spaghetti-bolognese", title: "Spaghetti Bolognese", course: "Mains", tags: ["pasta"], ingredient_names: ["beef", "tomato"] }},
+  {{ id: "pasta-salad", title: "Pasta Salad", course: "Salads", tags: ["summer"], ingredient_names: ["pasta", "nutmeg"] }},
+  {{ id: "almond-cake", title: "Almond Cake", course: "Desserts", allergens: ["nuts"], ingredient_names: ["almonds"] }},
+  {{ id: "quick-soup", title: "Quick Soup", course: "Soups", tags: [], ingredient_names: ["carrot", "nutmeg"] }},
+  {{ id: "bolognese-bake", title: "Baked Bolognese", course: "Mains", tags: [], ingredient_names: ["beef"] }}
+];
+// Diacritic folding (both NFKD "hildabrotchen" and German transliteration "hildabroetchen")
+const rUmlaut = mp.filterPlanRecipes(searchable, "hildabrotchen");
+assert.strictEqual(rUmlaut.totalMatches, 1);
+assert.strictEqual(rUmlaut.items[0].recipe.id, "hildabroetchen");
+const rUmlautOe = mp.filterPlanRecipes(searchable, "hildabroetchen");
+assert.strictEqual(rUmlautOe.totalMatches, 1);
+assert.strictEqual(rUmlautOe.items[0].recipe.id, "hildabroetchen");
+// Title ranking: "Spaghetti Bolognese" / "Baked Bolognese"
+const rBol = mp.filterPlanRecipes(searchable, "bolog");
+assert.strictEqual(rBol.totalMatches, 2);
+// Ingredient search
+const rNut = mp.filterPlanRecipes(searchable, "nutmeg");
+assert.deepStrictEqual(rNut.items.map((x) => x.recipe.id).sort(), ["pasta-salad", "quick-soup"]);
+// Exclusion hiding & showExcluded override
+const rExcl = mp.filterPlanRecipes(searchable, "almond", {{ exclusions: {{ allergens: ["nuts"], foods: [] }}, showExcluded: false }});
+assert.strictEqual(rExcl.totalMatches, 0);
+assert.strictEqual(rExcl.hiddenByExclusions, 1);
+const rShowExcl = mp.filterPlanRecipes(searchable, "almond", {{ exclusions: {{ allergens: ["nuts"], foods: [] }}, showExcluded: true }});
+assert.strictEqual(rShowExcl.totalMatches, 1);
+assert.strictEqual(rShowExcl.items[0].excluded, true);
+// Limit truncation
+const rLim = mp.filterPlanRecipes(searchable, "", {{ limit: 2 }});
+assert.strictEqual(rLim.items.length, 2);
+assert.strictEqual(rLim.totalMatches, 6);
 
 console.log("JS_ALLERGENS_AND_PLANNER_OK");
 """

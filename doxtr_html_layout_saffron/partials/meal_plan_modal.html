@@ -40,12 +40,42 @@
 
     <form class="saffron-plan-add-form" data-saffron-plan-add-form>
       <div class="saffron-plan-add-grid">
-        <label class="saffron-plan-field saffron-plan-field-recipe">
-          <span class="saffron-plan-field-label">Recipe</span>
-          <select class="saffron-finder-select" data-saffron-plan-recipe-select aria-label="Select recipe to schedule" required>
-            <option value="">Choose a recipe…</option>
-          </select>
-        </label>
+        <div class="saffron-plan-field saffron-plan-field-recipe">
+          <label class="saffron-plan-field-label" for="saffron-plan-recipe-search">Recipe</label>
+          <div class="saffron-plan-combobox" data-saffron-plan-combobox>
+            <input type="hidden" data-saffron-plan-recipe-select value="" />
+            <div class="saffron-plan-combo-input-wrap">
+              <input
+                id="saffron-plan-recipe-search"
+                type="text"
+                class="saffron-finder-input saffron-plan-combo-input"
+                data-saffron-plan-recipe-search
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="saffron-plan-recipe-listbox"
+                placeholder="Search recipes by title, ingredient, or tag…"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="saffron-plan-combo-clear"
+                data-saffron-plan-recipe-clear
+                aria-label="Clear recipe search"
+                hidden
+              >&times;</button>
+            </div>
+            <div
+              id="saffron-plan-recipe-listbox"
+              class="saffron-plan-combo-list"
+              data-saffron-plan-recipe-list
+              role="listbox"
+              aria-label="Matching recipes"
+              hidden
+            ></div>
+          </div>
+        </div>
         <label class="saffron-plan-field saffron-plan-field-day">
           <span class="saffron-plan-field-label">Day</span>
           <select class="saffron-finder-select" data-saffron-plan-day-select aria-label="Select day"></select>

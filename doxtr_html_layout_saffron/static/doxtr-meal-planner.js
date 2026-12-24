@@ -586,6 +586,99 @@
     return { map: map, list: list };
   }
 
+  function plainFoldText(str) {
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[ßøæœłđðþ]/g, function (c) { return FOLD_MAP[c] || c; })
+      .normalize("NFKD")
+      .replace(/\p{Mn}+/gu, "")
+      .trim();
+  }
+
+  function filterPlanRecipes(list, query, options) {
+    var opts = options || {};
+    var ex = normalizeExclusions(opts.exclusions || {});
+    var showExcluded = Boolean(opts.showExcluded);
+    var preselectId = opts.preselectId || "";
+    var limit = Number.isFinite(Number(opts.limit)) && Number(opts.limit) > 0 ? Number(opts.limit) : 25;
+    var q = foldText(query);
+    var qPlain = plainFoldText(query);
+    var tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    var plainTokens = qPlain ? qPlain.split(/\s+/).filter(Boolean) : [];
+    var hiddenByExclusions = 0;
+    var matches = [];
+
+    (Array.isArray(list) ? list : []).forEach(function (rec) {
+      if (!rec || !rec.id) return;
+      var excluded = isRecipeExcluded(rec, ex);
+      if (excluded && !showExcluded && rec.id !== preselectId) {
+        hiddenByExclusions += 1;
+        return;
+      }
+      var metaRaw = [
+        rec.course || "",
+        rec.cuisine || "",
+        Array.isArray(rec.diets) ? rec.diets.join(" ") : "",
+        Array.isArray(rec.tags) ? rec.tags.join(" ") : ""
+      ].join(" ");
+      var ingNames = Array.isArray(rec.ingredient_names)
+        ? rec.ingredient_names
+        : (Array.isArray(rec.ingredients)
+          ? rec.ingredients.map(function (it) { return typeof it === "string" ? it : (it && it.name) || ""; })
+          : []);
+      var ingRaw = ingNames.join(" ");
+
+      var titleFold = foldText(rec.title);
+      var titlePlain = plainFoldText(rec.title);
+      var metaFold = foldText(metaRaw);
+      var metaPlain = plainFoldText(metaRaw);
+      var ingFold = foldText(ingRaw);
+      var ingPlain = plainFoldText(ingRaw);
+
+      var score = 0;
+      if (tokens.length > 0) {
+        var allHay = titleFold + " " + metaFold + " " + ingFold;
+        var allHayPlain = titlePlain + " " + metaPlain + " " + ingPlain;
+        for (var i = 0; i < tokens.length; i += 1) {
+          var t1 = tokens[i];
+          var t2 = plainTokens[i] || t1;
+          if (allHay.indexOf(t1) === -1 && allHayPlain.indexOf(t2) === -1 && allHay.indexOf(t2) === -1) return;
+        }
+        var allInTitle = tokens.every(function (tok, i) {
+          var pTok = plainTokens[i] || tok;
+          return titleFold.indexOf(tok) !== -1 || titlePlain.indexOf(pTok) !== -1 || titleFold.indexOf(pTok) !== -1;
+        });
+        var allInMeta = tokens.every(function (tok, i) {
+          var pTok = plainTokens[i] || tok;
+          return metaFold.indexOf(tok) !== -1 || metaPlain.indexOf(pTok) !== -1 || metaFold.indexOf(pTok) !== -1;
+        });
+        if (titleFold === q || titlePlain === qPlain) score = 0;
+        else if (titleFold.indexOf(q) === 0 || titlePlain.indexOf(qPlain) === 0) score = 1;
+        else if (titleFold.indexOf(q) !== -1 || titlePlain.indexOf(qPlain) !== -1) score = 2;
+        else if (allInTitle) score = 3;
+        else if (allInMeta) score = 4;
+        else score = 5;
+      }
+
+      var pServ = extractPerServingMap(rec);
+      var kcal = Number.isFinite(Number(pServ.calories)) && Number(pServ.calories) > 0
+        ? Math.round(Number(pServ.calories))
+        : 0;
+      matches.push({ recipe: rec, excluded: excluded, calories: kcal, score: score });
+    });
+
+    matches.sort(function (a, b) {
+      if (a.score !== b.score) return a.score - b.score;
+      return String(a.recipe.title || "").localeCompare(String(b.recipe.title || ""));
+    });
+
+    var totalMatches = matches.length;
+    var items = matches.slice(0, limit).map(function (m) {
+      return { recipe: m.recipe, excluded: m.excluded, calories: m.calories };
+    });
+    return { items: items, totalMatches: totalMatches, hiddenByExclusions: hiddenByExclusions };
+  }
+
   function initMealPlannerUi() {
     if (typeof document === "undefined" || typeof window === "undefined") return;
     if (document.body.dataset.saffronPlanBound === "true") return;
@@ -595,6 +688,10 @@
     var plan = loadMealPlan();
     var activeWeek = getWeekStartIso(todayIso());
     var showExcluded = false;
+    var activeOptIdx = -1;
+    var currentComboItems = [];
+    var currentComboTotal = 0;
+    var preselectStickyId = "";
 
     var weekLabelEl = dialog ? dialog.querySelector("[data-saffron-plan-week-label]") : null;
     var targetInput = dialog ? dialog.querySelector("[data-saffron-plan-kcal-target]") : null;
@@ -603,7 +700,11 @@
     var dayBarsEl = dialog ? dialog.querySelector("[data-saffron-plan-day-bars]") : null;
     var coverageEl = dialog ? dialog.querySelector("[data-saffron-plan-coverage]") : null;
     var daysWrap = dialog ? dialog.querySelector("[data-saffron-plan-days]") : null;
+    var comboboxWrap = dialog ? dialog.querySelector("[data-saffron-plan-combobox]") : null;
     var recipeSel = dialog ? dialog.querySelector("[data-saffron-plan-recipe-select]") : null;
+    var recipeInput = dialog ? dialog.querySelector("[data-saffron-plan-recipe-search]") : null;
+    var recipeClearBtn = dialog ? dialog.querySelector("[data-saffron-plan-recipe-clear]") : null;
+    var recipeListEl = dialog ? dialog.querySelector("[data-saffron-plan-recipe-list]") : null;
     var showExclChk = dialog ? dialog.querySelector("[data-saffron-plan-show-excluded]") : null;
     var exclHintEl = dialog ? dialog.querySelector("[data-saffron-plan-excl-hint]") : null;
     var daySel = dialog ? dialog.querySelector("[data-saffron-plan-day-select]") : null;
@@ -627,39 +728,168 @@
       }
     }
 
-    function populateRecipeSelect(preselectId) {
-      if (!recipeSel) return;
+    function syncClearBtn() {
+      if (!recipeClearBtn) return;
+      var hasText = Boolean((recipeInput && recipeInput.value) || (recipeSel && recipeSel.value));
+      recipeClearBtn.hidden = !hasText;
+    }
+
+    function closeRecipeList() {
+      if (recipeListEl) recipeListEl.hidden = true;
+      if (recipeInput) {
+        recipeInput.setAttribute("aria-expanded", "false");
+        recipeInput.removeAttribute("aria-activedescendant");
+      }
+      activeOptIdx = -1;
+    }
+
+    function setActiveOption(idx) {
+      if (!recipeListEl) return;
+      var opts = recipeListEl.querySelectorAll('[role="option"]');
+      if (!opts.length) {
+        activeOptIdx = -1;
+        if (recipeInput) recipeInput.removeAttribute("aria-activedescendant");
+        return;
+      }
+      var next = idx;
+      if (next < 0) next = opts.length - 1;
+      if (next >= opts.length) next = 0;
+      activeOptIdx = next;
+      opts.forEach(function (el, i) {
+        var on = i === next;
+        el.classList.toggle("is-active", on);
+        el.setAttribute("aria-selected", String(on));
+        if (on) {
+          if (recipeInput) recipeInput.setAttribute("aria-activedescendant", el.id);
+          if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
+        }
+      });
+    }
+
+    function selectRecipe(rec) {
+      if (!rec) return;
+      if (recipeSel) recipeSel.value = rec.id;
+      if (recipeInput) recipeInput.value = rec.title || rec.id;
+      preselectStickyId = rec.id;
+      syncClearBtn();
+      closeRecipeList();
+      setStatus("");
+    }
+
+    function renderRecipeList() {
       var info = getRecipesIndexMap();
       var ex = loadExclusions();
-      var currentVal = preselectId || recipeSel.value || "";
-      recipeSel.innerHTML = "";
-      var placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Choose a recipe…";
-      recipeSel.appendChild(placeholder);
-
-      var hiddenCount = 0;
-      info.list.forEach(function (rec) {
-        var excluded = isRecipeExcluded(rec, ex);
-        if (excluded && !showExcluded && rec.id !== preselectId) {
-          hiddenCount += 1;
-          return;
-        }
-        var opt = document.createElement("option");
-        opt.value = rec.id;
-        var pServ = extractPerServingMap(rec);
-        var kcalTxt = Number.isFinite(Number(pServ.calories)) && Number(pServ.calories) > 0
-          ? " (" + Math.round(Number(pServ.calories)) + " kcal/srv)"
-          : "";
-        opt.textContent = rec.title + kcalTxt + (excluded ? " [excluded]" : "");
-        recipeSel.appendChild(opt);
+      var selectedId = recipeSel ? recipeSel.value : "";
+      var q = recipeInput ? recipeInput.value : "";
+      if (selectedId && info.map[selectedId] && foldText(q) === foldText(info.map[selectedId].title)) {
+        q = "";
+      }
+      var res = filterPlanRecipes(info.list, q, {
+        exclusions: ex,
+        showExcluded: showExcluded,
+        preselectId: preselectStickyId || selectedId,
+        limit: 25
       });
-      if (currentVal) recipeSel.value = currentVal;
+      currentComboItems = res.items;
+      currentComboTotal = res.totalMatches;
+
       if (exclHintEl) {
-        exclHintEl.textContent = hiddenCount > 0
-          ? hiddenCount + " recipe(s) hidden by your dietary exclusions."
+        exclHintEl.textContent = res.hiddenByExclusions > 0
+          ? res.hiddenByExclusions + " recipe(s) hidden by your dietary exclusions."
           : "";
       }
+
+      if (!recipeListEl) return;
+      recipeListEl.innerHTML = "";
+      activeOptIdx = -1;
+      if (recipeInput) recipeInput.removeAttribute("aria-activedescendant");
+
+      if (!res.items.length) {
+        var empty = document.createElement("div");
+        empty.className = "saffron-plan-combo-empty";
+        empty.textContent = "No matching recipes found.";
+        recipeListEl.appendChild(empty);
+        return;
+      }
+
+      res.items.forEach(function (entry, idx) {
+        var rec = entry.recipe;
+        var opt = document.createElement("button");
+        opt.type = "button";
+        opt.id = "saffron-plan-opt-" + idx;
+        opt.className = "saffron-plan-combo-opt";
+        opt.setAttribute("role", "option");
+        opt.setAttribute("aria-selected", String(rec.id === selectedId));
+        opt.setAttribute("data-recipe-id", rec.id);
+
+        var titleRow = document.createElement("span");
+        titleRow.className = "saffron-plan-combo-title";
+        titleRow.textContent = rec.title || rec.id;
+        if (entry.excluded) {
+          var exclSpan = document.createElement("span");
+          exclSpan.className = "saffron-plan-combo-excl";
+          exclSpan.textContent = "excluded";
+          titleRow.appendChild(document.createTextNode(" "));
+          titleRow.appendChild(exclSpan);
+        }
+
+        var metaBits = [];
+        if (rec.course) metaBits.push(rec.course);
+        if (rec.cuisine) metaBits.push(rec.cuisine);
+        if (entry.calories > 0) metaBits.push(entry.calories + " kcal/srv");
+        else if (rec.servings_raw) metaBits.push(rec.servings_raw);
+
+        opt.appendChild(titleRow);
+        if (metaBits.length) {
+          var meta = document.createElement("span");
+          meta.className = "saffron-plan-combo-meta";
+          meta.textContent = metaBits.join(" · ");
+          opt.appendChild(meta);
+        }
+        opt.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          selectRecipe(rec);
+          if (daySel) daySel.focus();
+        });
+        recipeListEl.appendChild(opt);
+      });
+
+      if (res.totalMatches > res.items.length) {
+        var more = document.createElement("div");
+        more.className = "saffron-plan-combo-more";
+        more.textContent = "Showing " + res.items.length + " of " + res.totalMatches + " matching recipes — type more to narrow";
+        recipeListEl.appendChild(more);
+      }
+    }
+
+    function openRecipeList() {
+      renderRecipeList();
+      if (recipeListEl) recipeListEl.hidden = false;
+      if (recipeInput) recipeInput.setAttribute("aria-expanded", "true");
+    }
+
+    function refreshRecipePicker(preselectId) {
+      var info = getRecipesIndexMap();
+      if (preselectId) {
+        var found = info.map[preselectId];
+        if (found) {
+          preselectStickyId = found.id;
+          if (recipeSel) recipeSel.value = found.id;
+          if (recipeInput) recipeInput.value = found.title || found.id;
+        } else {
+          preselectStickyId = "";
+          if (recipeSel) recipeSel.value = "";
+        }
+      } else if (recipeSel && recipeSel.value) {
+        var cur = info.map[recipeSel.value];
+        if (!cur || (!showExcluded && cur.id !== preselectStickyId && isRecipeExcluded(cur, loadExclusions()))) {
+          recipeSel.value = "";
+          if (recipeInput) recipeInput.value = "";
+          preselectStickyId = "";
+        }
+      }
+      syncClearBtn();
+      renderRecipeList();
     }
 
     function populateDaySelect() {
@@ -899,7 +1129,13 @@
     function openModal(preselectRecipeId) {
       if (!dialog) return;
       populateDaySelect();
-      populateRecipeSelect(preselectRecipeId || "");
+      if (preselectRecipeId) {
+        refreshRecipePicker(preselectRecipeId);
+      } else {
+        preselectStickyId = "";
+        refreshRecipePicker("");
+      }
+      closeRecipeList();
       render();
       if (typeof dialog.showModal === "function") {
         if (!dialog.open) dialog.showModal();
@@ -907,10 +1143,14 @@
         dialog.setAttribute("open", "open");
       }
       if (preselectRecipeId && daySel) daySel.focus();
-      else if (recipeSel) recipeSel.focus();
+      else if (recipeInput) {
+        recipeInput.focus();
+        openRecipeList();
+      }
     }
 
     function closeModal() {
+      closeRecipeList();
       if (!dialog) return;
       if (typeof dialog.close === "function" && dialog.open) dialog.close();
       else dialog.removeAttribute("open");
@@ -999,14 +1239,99 @@
       if (showExclChk) {
         showExclChk.addEventListener("change", function () {
           showExcluded = Boolean(showExclChk.checked);
-          populateRecipeSelect("");
+          refreshRecipePicker("");
+          if (recipeListEl && !recipeListEl.hidden) renderRecipeList();
         });
       }
+      if (recipeInput) {
+        recipeInput.addEventListener("focus", function () {
+          openRecipeList();
+        });
+        recipeInput.addEventListener("input", function () {
+          var info = getRecipesIndexMap();
+          var curId = recipeSel ? recipeSel.value : "";
+          if (curId && (!info.map[curId] || foldText(recipeInput.value) !== foldText(info.map[curId].title))) {
+            recipeSel.value = "";
+            preselectStickyId = "";
+          }
+          syncClearBtn();
+          openRecipeList();
+        });
+        recipeInput.addEventListener("keydown", function (ev) {
+          var isOpen = recipeListEl && !recipeListEl.hidden;
+          if (ev.key === "ArrowDown") {
+            ev.preventDefault();
+            if (!isOpen) openRecipeList();
+            setActiveOption(activeOptIdx + 1);
+          } else if (ev.key === "ArrowUp") {
+            ev.preventDefault();
+            if (!isOpen) openRecipeList();
+            setActiveOption(activeOptIdx - 1);
+          } else if (ev.key === "Enter") {
+            if (isOpen && activeOptIdx >= 0 && currentComboItems[activeOptIdx]) {
+              ev.preventDefault();
+              selectRecipe(currentComboItems[activeOptIdx].recipe);
+            } else if (isOpen && currentComboItems.length === 1 && currentComboTotal === 1 && recipeInput.value.trim()) {
+              ev.preventDefault();
+              selectRecipe(currentComboItems[0].recipe);
+            }
+          } else if (ev.key === "Escape") {
+            if (isOpen) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              closeRecipeList();
+            }
+          } else if (ev.key === "Tab") {
+            closeRecipeList();
+          }
+        });
+      }
+      if (recipeClearBtn) {
+        recipeClearBtn.addEventListener("click", function () {
+          if (recipeSel) recipeSel.value = "";
+          if (recipeInput) recipeInput.value = "";
+          preselectStickyId = "";
+          syncClearBtn();
+          openRecipeList();
+          if (recipeInput) recipeInput.focus();
+        });
+      }
+      document.addEventListener("click", function (ev) {
+        if (!comboboxWrap || !recipeListEl || recipeListEl.hidden) return;
+        if (ev.target && comboboxWrap.contains(ev.target)) return;
+        closeRecipeList();
+      });
       if (addForm) {
         addForm.addEventListener("submit", function (ev) {
           ev.preventDefault();
           var rid = recipeSel ? recipeSel.value : "";
-          if (!rid) { setStatus("Select a recipe first."); return; }
+          var info = getRecipesIndexMap();
+          if (!rid && recipeInput && recipeInput.value.trim()) {
+            var qFold = foldText(recipeInput.value);
+            var exact = info.list.find(function (r) { return foldText(r.title) === qFold; });
+            if (exact) {
+              rid = exact.id;
+              selectRecipe(exact);
+            } else {
+              var res = filterPlanRecipes(info.list, recipeInput.value, {
+                exclusions: loadExclusions(),
+                showExcluded: showExcluded,
+                limit: 2
+              });
+              if (res.totalMatches === 1 && res.items[0]) {
+                rid = res.items[0].recipe.id;
+                selectRecipe(res.items[0].recipe);
+              }
+            }
+          }
+          if (!rid) {
+            setStatus("Search and select a recipe first.");
+            if (recipeInput) {
+              recipeInput.focus();
+              openRecipeList();
+            }
+            return;
+          }
           var date = daySel ? daySel.value : activeWeek;
           var slot = slotSel ? slotSel.value : "dinner";
           var serv = servInput ? parseFloat(String(servInput.value).replace(",", ".")) : 1;
@@ -1014,6 +1339,7 @@
           if (!Number.isFinite(serv) || serv <= 0) serv = 1;
           plan = saveMealPlan(addMealEntry(plan, { date: date, slot: slot, recipeId: rid, servings: serv, note: note }));
           if (noteInput) noteInput.value = "";
+          closeRecipeList();
           setStatus("Added meal to " + formatShortDate(date) + " (" + slot + ").");
           render();
         });
@@ -1021,7 +1347,7 @@
     }
 
     window.addEventListener("doxtr:exclusions-changed", function () {
-      populateRecipeSelect("");
+      refreshRecipePicker("");
     });
     window.addEventListener("doxtr:meal-plan-changed", function (ev) {
       if (ev && ev.detail) {
@@ -1068,6 +1394,7 @@
     clearWeekEntries: clearWeekEntries,
     computeWeekNutrition: computeWeekNutrition,
     buildWeekShoppingText: buildWeekShoppingText,
+    filterPlanRecipes: filterPlanRecipes,
     initMealPlannerUi: initMealPlannerUi
   };
 });
