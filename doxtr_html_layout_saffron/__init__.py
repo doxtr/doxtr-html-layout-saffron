@@ -27,7 +27,7 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +92,7 @@ def _on_builder_inited(app: Any) -> None:
     app.add_js_file("doxtr-kitchen-timers.js", priority=675)
     app.add_js_file("doxtr-recipe-calc.js", priority=680)
     app.add_js_file("doxtr-nutrition-mix.js", priority=685)
+    app.add_js_file("doxtr-meal-planner.js", priority=688)
     app.add_js_file("doxtr-recipe-finder.js", priority=690)
     app.add_js_file("doxtr-recipe-remix.js", priority=695)
     if bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)):

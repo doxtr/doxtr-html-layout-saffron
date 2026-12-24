@@ -785,6 +785,87 @@
         : document;
     keyTarget.addEventListener("keydown", onKeydown, true);
 
+    function getPlannerApi() {
+      return typeof window !== "undefined" && window.DoxtrMealPlanner ? window.DoxtrMealPlanner : null;
+    }
+
+    function getRecipeByUrlMap() {
+      const idx = typeof window !== "undefined" ? window.__DOXTR_RECIPES_INDEX__ : null;
+      const list = idx && Array.isArray(idx.recipes) ? idx.recipes : [];
+      const byPage = new Map();
+      const byUrl = new Map();
+      list.forEach((r) => {
+        if (!r || !r.url) return;
+        byUrl.set(r.url, r);
+        const page = r.url.split("#")[0];
+        if (!byPage.has(page)) byPage.set(page, r);
+      });
+      return { byPage, byUrl };
+    }
+
+    function syncSearchExclusionBar() {
+      const bar = modal ? modal.querySelector("[data-saffron-search-exclusions]") : null;
+      if (!bar) return;
+      const api = getPlannerApi();
+      const ex = api && typeof api.loadExclusions === "function" ? api.loadExclusions() : { allergens: [], foods: [] };
+      const exclIn = bar.querySelector("[data-saffron-search-exclude-input]");
+      if (exclIn && document.activeElement !== exclIn) {
+        exclIn.value = (ex.foods || []).join(", ");
+      }
+      const pillsWrap = bar.querySelector("[data-saffron-search-avoid-pills]");
+      if (!pillsWrap || !api || !Array.isArray(api.ALLERGEN_DEFS)) return;
+      if (!pillsWrap.dataset.built) {
+        pillsWrap.dataset.built = "true";
+        api.ALLERGEN_DEFS.forEach((def) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "saffron-filter-pill saffron-avoid-pill saffron-search-avoid-btn";
+          btn.dataset.saffronSearchAvoid = def.key;
+          btn.textContent = "No " + def.label;
+          btn.setAttribute("aria-pressed", "false");
+          btn.addEventListener("click", () => {
+            const cur = api.loadExclusions();
+            const set = new Set(cur.allergens || []);
+            if (set.has(def.key)) set.delete(def.key);
+            else set.add(def.key);
+            api.saveExclusions({ allergens: Array.from(set), foods: cur.foods || [] });
+          });
+          pillsWrap.appendChild(btn);
+        });
+      }
+      const activeSet = new Set(ex.allergens || []);
+      pillsWrap.querySelectorAll("[data-saffron-search-avoid]").forEach((btn) => {
+        const on = activeSet.has(btn.dataset.saffronSearchAvoid);
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+    }
+
+    if (modal) {
+      const searchExclIn = modal.querySelector("[data-saffron-search-exclude-input]");
+      if (searchExclIn) {
+        searchExclIn.addEventListener("input", () => {
+          const api = getPlannerApi();
+          if (api && typeof api.saveExclusions === "function") {
+            const cur = api.loadExclusions();
+            const foods = searchExclIn.value
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            api.saveExclusions({ allergens: cur.allergens || [], foods });
+          }
+          renderSearchSurface("modal");
+        });
+      }
+      if (typeof window !== "undefined") {
+        window.addEventListener("doxtr:exclusions-changed", () => {
+          syncSearchExclusionBar();
+          if (modal.open) renderSearchSurface("modal");
+        });
+      }
+      syncSearchExclusionBar();
+    }
+
     async function renderSearchSurface(surface) {
       const input = document.querySelector(`[data-doxtr-search-input="${surface}"]`);
       const stats = document.querySelector(`[data-doxtr-search-stats="${surface}"]`);
@@ -800,8 +881,27 @@
       }
       try {
         const index = await getIndex();
-        const results = searchIndex(index, query, 25);
-        stats.textContent = `${results.length} matching section${results.length === 1 ? "" : "s"}`;
+        const rawResults = searchIndex(index, query, 40);
+        const api = getPlannerApi();
+        const ex = api && typeof api.loadExclusions === "function" ? api.loadExclusions() : { allergens: [], foods: [] };
+        const hasExcl = (ex.allergens && ex.allergens.length > 0) || (ex.foods && ex.foods.length > 0);
+        const recMap = hasExcl ? getRecipeByUrlMap() : null;
+        let hiddenByExcl = 0;
+        const results = [];
+        for (const row of rawResults) {
+          if (hasExcl && api && typeof api.isRecipeExcluded === "function") {
+            const page = String(row.url || "").split("#")[0];
+            const rec = recMap.byUrl.get(row.url) || recMap.byPage.get(page);
+            if (rec && api.isRecipeExcluded(rec, ex)) {
+              hiddenByExcl += 1;
+              continue;
+            }
+          }
+          results.push(row);
+          if (results.length >= 25) break;
+        }
+        const exclNote = hiddenByExcl > 0 ? ` (${hiddenByExcl} hidden by dietary exclusions)` : "";
+        stats.textContent = `${results.length} matching section${results.length === 1 ? "" : "s"}${exclNote}`;
         for (let idx = 0; idx < results.length; idx += 1) {
           const row = results[idx];
           const li = document.createElement("li");

@@ -2413,4 +2413,501 @@
       width: auto;
     }
   }
+
+  /* -----------------------------------------------------------------------
+   * ALLERGEN EXCLUSIONS & WEEKLY MEAL PLANNER
+   * ----------------------------------------------------------------------- */
+  .saffron-recipe-allergens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.1rem;
+  }
+  .saffron-pill-allergen {
+    border: 1px solid color-mix(in oklab, var(--dd-accent, #8C5300) 45%, var(--dd-border));
+    background-color: color-mix(in oklab, var(--dd-accent, #8C5300) 10%, var(--dd-surface));
+    color: var(--dd-text);
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .saffron-finder-avoid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .saffron-avoid-pill.is-active {
+    background-color: color-mix(in oklab, var(--dd-danger, #A62626) 14%, var(--dd-bg));
+    border-color: var(--dd-danger, #A62626);
+    color: var(--dd-danger, #A62626);
+  }
+  .saffron-finder-excl-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dd-danger, #A62626);
+    margin-left: 0.55rem;
+  }
+  .saffron-finder-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+  .saffron-grid-card {
+    position: relative;
+  }
+  .saffron-card-plan-btn {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    z-index: 3;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--dd-border) 80%, transparent);
+    background-color: color-mix(in oklab, var(--dd-bg) 92%, transparent);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, system-ui, sans-serif);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  }
+  .saffron-card-plan-btn:hover {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-search-exclusions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-surface);
+  }
+  .saffron-search-exclude-input {
+    width: 100%;
+    min-height: 34px;
+    font-size: 0.84rem;
+  }
+  .saffron-search-avoid-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+  .saffron-search-avoid-btn {
+    padding: 0.14rem 0.48rem;
+    font-size: 0.72rem;
+  }
+  .saffron-plan-modal {
+    width: min(980px, 96vw);
+    max-width: 980px;
+  }
+  .saffron-plan-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .saffron-plan-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+  }
+  .saffron-plan-week-nav,
+  .saffron-plan-week-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .saffron-plan-week-label {
+    font-size: 0.92rem;
+    padding: 0 0.35rem;
+  }
+  .saffron-plan-nutrition {
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-surface);
+    padding: 0.85rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .saffron-plan-nutr-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .saffron-plan-nutr-head h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-family: var(--dd-font-heading, Georgia, serif);
+  }
+  .saffron-plan-target-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-target-input {
+    width: 4.5rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 6px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.82rem;
+    text-align: right;
+  }
+  .saffron-plan-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr));
+    gap: 0.45rem;
+  }
+  .saffron-plan-metric {
+    border: 1px solid var(--dd-border);
+    border-radius: 8px;
+    background-color: var(--dd-bg);
+    padding: 0.5rem 0.65rem;
+  }
+  .saffron-plan-metric-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-metric-val {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    margin-top: 0.1rem;
+  }
+  .saffron-plan-metric-sub {
+    font-size: 0.71rem;
+    color: var(--dd-text-muted);
+    margin-top: 0.1rem;
+  }
+  .saffron-plan-macro-track {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: var(--dd-surface-alt);
+    border: 1px solid var(--dd-border);
+  }
+  .saffron-plan-macro-seg.is-protein { background-color: var(--dd-secondary, #365B3B); }
+  .saffron-plan-macro-seg.is-carbs { background-color: var(--dd-accent, #8C5300); }
+  .saffron-plan-macro-seg.is-fat { background-color: var(--dd-primary, #A83B1A); }
+  .saffron-plan-macro-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-top: 0.3rem;
+  }
+  .saffron-plan-macro-item.is-protein { color: var(--dd-secondary, #365B3B); }
+  .saffron-plan-macro-item.is-carbs { color: var(--dd-accent, #8C5300); }
+  .saffron-plan-macro-item.is-fat { color: var(--dd-primary, #A83B1A); }
+  .saffron-plan-day-bars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.35rem 0.9rem;
+  }
+  .saffron-plan-day-bar {
+    display: grid;
+    grid-template-columns: 2.3rem minmax(0, 1fr) 4.4rem;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+  }
+  .saffron-plan-day-bar-label {
+    font-weight: 700;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-day-bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--dd-surface-alt);
+    overflow: hidden;
+  }
+  .saffron-plan-day-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--dd-secondary, #365B3B);
+  }
+  .saffron-plan-day-bar-fill.is-over {
+    background-color: var(--dd-danger, #A62626);
+  }
+  .saffron-plan-day-bar-kcal {
+    font-family: var(--dd-font-mono, monospace);
+    text-align: right;
+    color: var(--dd-text);
+  }
+  .saffron-plan-coverage {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-surface);
+  }
+  .saffron-plan-add-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.35fr) minmax(0, 0.95fr) minmax(4.5rem, 0.55fr) minmax(0, 1.35fr) auto;
+    gap: 0.55rem 0.5rem;
+    align-items: end;
+  }
+  .saffron-plan-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    min-width: 0;
+  }
+  .saffron-plan-field-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dd-text-muted);
+    line-height: 1.1;
+  }
+  .saffron-plan-add-grid .saffron-finder-select,
+  .saffron-plan-add-grid .saffron-finder-input {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 40px;
+  }
+  .saffron-plan-serv-add {
+    text-align: center;
+  }
+  .saffron-plan-add-btn {
+    min-height: 40px;
+    white-space: nowrap;
+  }
+  .saffron-plan-add-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-show-excl {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+  }
+  .saffron-plan-excl-hint {
+    color: var(--dd-danger, #A62626);
+    font-weight: 600;
+  }
+  .saffron-plan-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+    gap: 0.65rem;
+  }
+  .saffron-plan-day-card {
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-bg);
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .saffron-plan-day-card.is-today {
+    border-color: var(--dd-primary);
+  }
+  .saffron-plan-day-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--dd-border);
+    padding-bottom: 0.3rem;
+    font-size: 0.85rem;
+  }
+  .saffron-plan-day-kcal {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.73rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-empty-day {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--dd-text-muted);
+    font-style: italic;
+  }
+  .saffron-plan-entry-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+  }
+  .saffron-plan-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 6px;
+    background-color: var(--dd-surface);
+    font-size: 0.8rem;
+  }
+  .saffron-plan-slot-badge {
+    text-transform: uppercase;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 0.1rem 0.38rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-entry-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 7rem;
+  }
+  .saffron-plan-entry-info a {
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--dd-text);
+  }
+  .saffron-plan-entry-info a:hover { color: var(--dd-primary); }
+  .saffron-plan-entry-note {
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-entry-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+  }
+  .saffron-plan-serv-input {
+    width: 2.8rem;
+    padding: 0.12rem 0.25rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 5px;
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.76rem;
+    text-align: center;
+  }
+  .saffron-plan-entry-unit {
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-plan-entry-kcal {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--dd-secondary, #365B3B);
+    min-width: 3.6rem;
+    text-align: right;
+  }
+  .saffron-plan-rm-btn {
+    padding: 0.1rem 0.42rem;
+    font-size: 0.85rem;
+    line-height: 1.1;
+  }
+  @media (max-width: 900px) {
+    .saffron-plan-add-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0.65rem 0.55rem;
+    }
+    .saffron-plan-field-recipe { grid-column: 1 / -1; }
+    .saffron-plan-field-day { grid-column: span 7; }
+    .saffron-plan-field-slot { grid-column: span 5; }
+    .saffron-plan-field-servings { grid-column: span 4; }
+    .saffron-plan-field-note { grid-column: span 8; }
+    .saffron-plan-field-submit { grid-column: 1 / -1; }
+    .saffron-plan-add-btn { width: 100%; }
+  }
+  @media (max-width: 640px) {
+    .saffron-plan-days {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .saffron-plan-add-grid .saffron-finder-select,
+    .saffron-plan-add-grid .saffron-finder-input {
+      font-size: 16px;
+      min-height: 2.65rem;
+    }
+    .saffron-plan-add-btn {
+      min-height: 2.65rem;
+    }
+  }
+  @media (max-width: 1360px) and (min-width: 641px) {
+    .doxtr-saffron-header .saffron-header-pill {
+      padding: 0 0.48rem;
+      font-size: 0.78rem;
+      gap: 0.22rem;
+    }
+    .doxtr-saffron-header .doxtr-search-trigger {
+      padding-inline: 0.5rem;
+    }
+    .doxtr-saffron-header .doxtr-search-trigger-label {
+      max-width: 6.2rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 420px) {
+    .doxtr-saffron-header .doxtr-brand-name {
+      max-width: 4.5rem;
+      font-size: 0.82rem;
+    }
+    .doxtr-saffron-header .saffron-header-pill,
+    .doxtr-saffron-header .doxtr-search-trigger {
+      position: relative;
+      min-width: 1.75rem;
+      width: 1.75rem;
+      height: 1.85rem;
+      padding: 0;
+    }
+    .doxtr-saffron-header .saffron-header-pill .saffron-header-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 0.95rem;
+      height: 0.95rem;
+      padding: 0 0.2rem;
+      font-size: 0.6rem;
+      line-height: 1;
+    }
+    .doxtr-saffron-header .doxtr-header-end {
+      gap: 0.22rem;
+    }
+  }
 }

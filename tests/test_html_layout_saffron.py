@@ -578,3 +578,122 @@ console.log("JS_KITCHEN_CONNECT_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_KITCHEN_CONNECT_OK" in proc.stdout
+
+
+def test_allergen_exclusions_and_weekly_meal_planner_js_and_templates(tmp_path: Path) -> None:
+    import zipfile
+
+    src = tmp_path / "src_mp"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        'project = "MealPlanTest"\n'
+        'extensions = ["doxtr_theme_saffron"]\n'
+        'html_theme = "doxtr_saffron"\n'
+        'doxtr_theme_saffron_kitchen_connect = True\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("Cookbook\n========\n\n.. recipe-index::\n", encoding="utf-8")
+
+    out = tmp_path / "html_mp"
+    Sphinx(src, src, out, tmp_path / "dt_mp", buildername="html").build(force_all=True)
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert "doxtr-meal-planner.js" in index_html
+    assert 'id="doxtr-meal-plan-modal"' in index_html
+    assert "data-saffron-open-meal-plan" in index_html
+    assert "data-saffron-search-exclusions" in index_html
+
+    # EPUB3 must remain static and exclude meal planner modal/script
+    epub_out = tmp_path / "epub_mp"
+    Sphinx(src, src, epub_out, tmp_path / "dt_mp_e", buildername="epub").build(force_all=True)
+    ep = next(epub_out.glob("*.epub"))
+    with zipfile.ZipFile(ep) as zf:
+        for name in zf.namelist():
+            if name.endswith(".xhtml"):
+                body = zf.read(name).decode("utf-8")
+                assert "doxtr-meal-plan-modal" not in body
+                assert "doxtr-meal-planner.js" not in body
+
+    mp_js = out / "_static" / "doxtr-meal-planner.js"
+    finder_js = out / "_static" / "doxtr-recipe-finder.js"
+    assert mp_js.is_file() and finder_js.is_file()
+
+    script = f"""
+const assert = require("assert");
+const mp = require({json.dumps(str(mp_js))});
+const finder = require({json.dumps(str(finder_js))});
+
+const almondCard = {{
+  title: "Charred Broccolini",
+  allergens: ["nuts", "dairy"],
+  ingredients: ["broccolini", "burrata", "toasted slivered almonds"],
+  diets: [],
+  tags: []
+}};
+const soupCard = {{
+  title: "Butternut Squash Veloute",
+  allergens: [],
+  ingredients: ["butternut squash", "nutmeg", "vegetable stock"],
+  diets: ["vegan"],
+  tags: []
+}};
+const eggplantCard = {{
+  title: "Miso Eggplant",
+  allergens: ["soy"],
+  ingredients: ["Japanese eggplant", "white miso"],
+  diets: ["vegan"],
+  tags: []
+}};
+
+assert.strictEqual(finder.matchesRecipe(almondCard, {{ excludeAllergens: ["nuts"] }}), false);
+assert.strictEqual(finder.matchesRecipe(soupCard, {{ excludeAllergens: ["nuts"] }}), true);
+assert.strictEqual(finder.matchesRecipe(almondCard, {{ excludeFoods: "almonds" }}), false);
+assert.strictEqual(finder.matchesRecipe(eggplantCard, {{ excludeFoods: "egg" }}), true);
+assert.strictEqual(mp.isRecipeExcluded(almondCard, {{ allergens: ["nuts"], foods: [] }}), true);
+assert.strictEqual(mp.isRecipeExcluded({{ title: "Cake", ingredients: [{{ name: "almond flour" }}] }}, {{ allergens: [], foods: ["almonds"] }}), true);
+
+const recipesById = {{
+  pasta: {{
+    id: "pasta",
+    title: "Pasta",
+    base_servings: 4,
+    yield_unit: "servings",
+    ingredients: [{{ name: "spaghetti", amount_raw: "400 g" }}],
+    nutrition_summary: {{
+      per_serving: {{ calories: 500, proteinContent: 20, carbohydrateContent: 75, fatContent: 12, fiberContent: 5, sodiumContent: 400 }}
+    }}
+  }},
+  soup: {{
+    id: "soup",
+    title: "Soup",
+    base_servings: 2,
+    yield_unit: "servings",
+    ingredients: [{{ name: "squash", amount_raw: "500 g" }}],
+    nutrition_summary: {{
+      per_serving: {{ calories: 250, proteinContent: 10, carbohydrateContent: 35, fatContent: 8, fiberContent: 6, sodiumContent: 300 }}
+    }}
+  }}
+}};
+
+let plan = mp.addMealEntry({{ version: 1, dailyKcalTarget: 2000, entries: [] }}, {{ date: "2026-12-21", slot: "dinner", recipeId: "pasta", servings: 2 }});
+plan = mp.addMealEntry(plan, {{ date: "2026-12-22", slot: "lunch", recipeId: "soup", servings: 1 }});
+const weekStats = mp.computeWeekNutrition(plan.entries, recipesById, "2026-12-21");
+assert.strictEqual(weekStats.totalMeals, 2);
+assert.strictEqual(weekStats.plannedDaysCount, 2);
+assert.strictEqual(weekStats.weekTotals.calories, 1250);
+assert.strictEqual(weekStats.weekTotals.proteinContent, 50);
+assert.strictEqual(Math.round(weekStats.dailyAvgPlanned.calories), 625);
+assert.strictEqual(weekStats.macroPct.protein + weekStats.macroPct.carbs + weekStats.macroPct.fat, 100);
+
+const copied = mp.copyWeekEntries(plan, "2026-12-21", "2026-12-28");
+assert.strictEqual(copied.copiedCount, 2);
+const nextStats = mp.computeWeekNutrition(copied.plan.entries, recipesById, "2026-12-28");
+assert.strictEqual(nextStats.weekTotals.calories, 1250);
+
+const shoppingText = mp.buildWeekShoppingText(plan.entries, recipesById, "2026-12-21");
+assert.ok(shoppingText.includes("spaghetti"));
+assert.ok(shoppingText.includes("squash"));
+
+console.log("JS_ALLERGENS_AND_PLANNER_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_ALLERGENS_AND_PLANNER_OK" in proc.stdout

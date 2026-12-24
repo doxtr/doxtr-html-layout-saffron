@@ -31,6 +31,19 @@
       <button type="submit" class="doxtr-btn doxtr-btn-primary" tabindex="-1">Search</button>
     </form>
 
+    <div class="saffron-search-exclusions" data-saffron-search-exclusions>
+      <label class="doxtr-sr-only" for="doxtr-search-exclude-input">Exclude foods or dislikes</label>
+      <input
+        id="doxtr-search-exclude-input"
+        class="saffron-finder-input saffron-search-exclude-input"
+        type="search"
+        autocomplete="off"
+        placeholder="Exclude foods (e.g. almonds, cilantro)..."
+        data-saffron-search-exclude-input
+      />
+      <div class="saffron-search-avoid-pills" data-saffron-search-avoid-pills role="group" aria-label="Exclude allergens"></div>
+    </div>
+
     <div class="doxtr-search-syntax" aria-label="Supported search syntax">
       <code>creme &harr; crème</code>
       <code>NEAR/n</code>

@@ -172,7 +172,13 @@
   }
 
   function exportBackupJson(state) {
-    return JSON.stringify(sanitizeState(state), null, 2) + "\n";
+    var payload = sanitizeState(state);
+    var mp = typeof window !== "undefined" ? window.DoxtrMealPlanner : null;
+    if (mp) {
+      if (typeof mp.loadExclusions === "function") payload.exclusions = mp.loadExclusions();
+      if (typeof mp.loadMealPlan === "function") payload.mealPlan = mp.loadMealPlan();
+    }
+    return JSON.stringify(payload, null, 2) + "\n";
   }
 
   function importBackupJson(currentState, rawText) {
@@ -182,6 +188,15 @@
     Object.keys(incoming.recipes).forEach(function (rid) {
       merged.recipes[rid] = incoming.recipes[rid];
     });
+    var mp = typeof window !== "undefined" ? window.DoxtrMealPlanner : null;
+    if (mp && parsed && typeof parsed === "object") {
+      if (parsed.exclusions && typeof mp.saveExclusions === "function") {
+        mp.saveExclusions(parsed.exclusions);
+      }
+      if (parsed.mealPlan && typeof mp.saveMealPlan === "function") {
+        mp.saveMealPlan(parsed.mealPlan);
+      }
+    }
     return merged;
   }
 

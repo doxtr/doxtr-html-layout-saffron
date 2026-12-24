@@ -27,6 +27,41 @@
       .trim();
   }
 
+  function getPlannerApi() {
+    if (typeof window !== "undefined" && window.DoxtrMealPlanner) return window.DoxtrMealPlanner;
+    return null;
+  }
+
+  function escapeRegex(str) {
+    return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function fallbackMatchesExcludedFood(haystack, rawTerm) {
+    var api = getPlannerApi();
+    if (api && typeof api.matchesExcludedFood === "function") {
+      return api.matchesExcludedFood(haystack, rawTerm);
+    }
+    var term = foldText(rawTerm);
+    if (!term) return false;
+    var hay = foldText(haystack);
+    if (!hay) return false;
+    var variants = [term];
+    if (term.indexOf(" ") === -1) {
+      if (term.length > 4 && term.slice(-3) === "ies") variants.push(term.slice(0, -3) + "y");
+      if (term.length > 4 && term.slice(-2) === "es") variants.push(term.slice(0, -2));
+      if (term.length > 3 && term.slice(-1) === "s" && term.slice(-2) !== "ss") variants.push(term.slice(0, -1));
+      else {
+        variants.push(term + "s");
+        variants.push(term + "es");
+      }
+    }
+    for (var i = 0; i < variants.length; i += 1) {
+      var re = new RegExp("(^|[^a-z0-9])" + escapeRegex(variants[i]) + "($|[^a-z0-9])");
+      if (re.test(hay)) return true;
+    }
+    return false;
+  }
+
   function matchesRecipe(rec, filters) {
     const f = filters || {};
     const q = foldText(f.query);
@@ -70,6 +105,32 @@
       const haveDiets = (rec.diets || []).map(foldText);
       for (let i = 0; i < f.diets.length; i += 1) {
         if (haveDiets.indexOf(foldText(f.diets[i])) === -1) return false;
+      }
+    }
+
+    if (f.excludeAllergens && f.excludeAllergens.length > 0) {
+      const haveAllergens = (rec.allergens || []).map(foldText);
+      for (let i = 0; i < f.excludeAllergens.length; i += 1) {
+        const key = foldText(f.excludeAllergens[i]);
+        if (key && haveAllergens.indexOf(key) !== -1) return false;
+      }
+    }
+
+    const exclQuery = String(f.excludeFoods || "").trim();
+    if (exclQuery) {
+      const banned = exclQuery
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const exclHay = [
+        rec.title || "",
+        (rec.tags || []).join(" | "),
+        (rec.ingredients || []).join(" | "),
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      for (let i = 0; i < banned.length; i += 1) {
+        if (fallbackMatchesExcludedFood(exclHay, banned[i])) return false;
       }
     }
 
@@ -123,6 +184,7 @@
         difficulty: el.dataset.difficulty || "",
         season: el.dataset.season || "",
         diets: el.dataset.diets ? el.dataset.diets.split("|").filter(Boolean) : [],
+        allergens: el.dataset.allergens ? el.dataset.allergens.split("|").filter(Boolean) : [],
         tags: el.dataset.tags ? el.dataset.tags.split("|").filter(Boolean) : [],
         ingredients: el.dataset.ingredients ? el.dataset.ingredients.split("|").filter(Boolean) : [],
         totalMin: tRaw !== undefined && tRaw !== "" ? parseFloat(tRaw) : NaN,
@@ -133,6 +195,7 @@
 
     const qInput = rootEl.querySelector("[data-saffron-finder-q]");
     const ingInput = rootEl.querySelector("[data-saffron-finder-ing]");
+    const exclInput = rootEl.querySelector("[data-saffron-finder-exclude]");
     const courseSel = rootEl.querySelector("[data-saffron-filter-course]");
     const timeSel = rootEl.querySelector("[data-saffron-filter-time]");
     const diffSel = rootEl.querySelector("[data-saffron-filter-difficulty]");
@@ -140,17 +203,65 @@
     const seasonSel = rootEl.querySelector("[data-saffron-filter-season]");
     const sortSel = rootEl.querySelector("[data-saffron-finder-sort]");
     const dietBtns = Array.from(rootEl.querySelectorAll("[data-saffron-filter-diet]"));
+    const avoidBtns = Array.from(rootEl.querySelectorAll("[data-saffron-avoid-allergen]"));
     const pantryBtns = Array.from(rootEl.querySelectorAll("[data-saffron-pantry-chip]"));
     const countEl = rootEl.querySelector("[data-saffron-finder-count]");
+    const exclStatusEl = rootEl.querySelector("[data-saffron-finder-excl-status]");
     const resetBtn = rootEl.querySelector("[data-saffron-finder-reset]");
     const emptyEl = rootEl.querySelector("[data-saffron-finder-empty]");
 
     const selectedDiets = new Set();
+    const avoidedAllergens = new Set();
+    const LS_EXCLUSIONS_KEY = "doxtr.saffron.dietaryExclusions.v1";
+
+    function loadSavedExclusions() {
+      const api = getPlannerApi();
+      if (api && typeof api.loadExclusions === "function") return api.loadExclusions();
+      try {
+        const raw = localStorage.getItem(LS_EXCLUSIONS_KEY);
+        if (!raw) return { allergens: [], foods: [] };
+        const p = JSON.parse(raw);
+        return {
+          allergens: Array.isArray(p.allergens) ? p.allergens : [],
+          foods: Array.isArray(p.foods) ? p.foods : [],
+        };
+      } catch (_) {
+        return { allergens: [], foods: [] };
+      }
+    }
+
+    function persistExclusions(f) {
+      const foodsArr = String(f.excludeFoods || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const api = getPlannerApi();
+      if (api && typeof api.saveExclusions === "function") {
+        api.saveExclusions({ allergens: f.excludeAllergens, foods: foodsArr });
+        return;
+      }
+      try {
+        localStorage.setItem(
+          LS_EXCLUSIONS_KEY,
+          JSON.stringify({ allergens: f.excludeAllergens, foods: foodsArr })
+        );
+      } catch (_) {}
+    }
+
+    function syncAvoidButtons() {
+      avoidBtns.forEach((b) => {
+        const on = avoidedAllergens.has(b.dataset.saffronAvoidAllergen);
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
 
     function currentFilters() {
       return {
         query: qInput ? qInput.value : "",
         ingredient: ingInput ? ingInput.value : "",
+        excludeFoods: exclInput ? exclInput.value : "",
+        excludeAllergens: Array.from(avoidedAllergens),
         course: courseSel ? courseSel.value : "",
         maxTime: timeSel ? timeSel.value : "",
         difficulty: diffSel ? diffSel.value : "",
@@ -165,6 +276,8 @@
       return Boolean(
         f.query ||
           f.ingredient ||
+          f.excludeFoods ||
+          (f.excludeAllergens && f.excludeAllergens.length > 0) ||
           f.course ||
           f.maxTime ||
           f.difficulty ||
@@ -181,6 +294,8 @@
         const params = new URLSearchParams();
         if (f.query) params.set("q", f.query);
         if (f.ingredient) params.set("ing", f.ingredient);
+        if (f.excludeFoods) params.set("exclude", f.excludeFoods);
+        if (f.excludeAllergens && f.excludeAllergens.length) params.set("avoid", f.excludeAllergens.join(","));
         if (f.course) params.set("course", f.course);
         if (f.maxTime) params.set("time", f.maxTime);
         if (f.difficulty) params.set("level", f.difficulty);
@@ -194,30 +309,46 @@
     }
 
     function restoreFromUrl() {
-      if (typeof window === "undefined" || !window.location || !window.location.search) return;
-      const params = new URLSearchParams(window.location.search);
-      if (qInput && params.get("q")) qInput.value = params.get("q");
-      if (ingInput && params.get("ing")) ingInput.value = params.get("ing");
-      if (courseSel && params.get("course")) courseSel.value = params.get("course");
-      if (timeSel && params.get("time")) timeSel.value = params.get("time");
-      if (diffSel && params.get("level")) diffSel.value = params.get("level");
-      if (cuisineSel && params.get("cuisine")) cuisineSel.value = params.get("cuisine");
-      if (seasonSel && params.get("season")) seasonSel.value = params.get("season");
-      const dietParam = params.get("diet");
-      if (dietParam) {
-        dietParam.split(",").forEach((d) => {
-          const k = d.trim().toLowerCase();
-          if (k) selectedDiets.add(k);
-        });
-        dietBtns.forEach((b) => {
-          const on = selectedDiets.has(b.dataset.saffronFilterDiet);
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-pressed", String(on));
-        });
+      const saved = loadSavedExclusions();
+      const params =
+        typeof window !== "undefined" && window.location && window.location.search
+          ? new URLSearchParams(window.location.search)
+          : null;
+      if (params) {
+        if (qInput && params.get("q")) qInput.value = params.get("q");
+        if (ingInput && params.get("ing")) ingInput.value = params.get("ing");
+        if (courseSel && params.get("course")) courseSel.value = params.get("course");
+        if (timeSel && params.get("time")) timeSel.value = params.get("time");
+        if (diffSel && params.get("level")) diffSel.value = params.get("level");
+        if (cuisineSel && params.get("cuisine")) cuisineSel.value = params.get("cuisine");
+        if (seasonSel && params.get("season")) seasonSel.value = params.get("season");
+        const dietParam = params.get("diet");
+        if (dietParam) {
+          dietParam.split(",").forEach((d) => {
+            const k = d.trim().toLowerCase();
+            if (k) selectedDiets.add(k);
+          });
+          dietBtns.forEach((b) => {
+            const on = selectedDiets.has(b.dataset.saffronFilterDiet);
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", String(on));
+          });
+        }
+      }
+      const hasAvoidParam = Boolean(params && params.has("avoid"));
+      const hasExclParam = Boolean(params && params.has("exclude"));
+      const avoidSource = hasAvoidParam ? params.get("avoid").split(",") : saved.allergens;
+      avoidSource.forEach((a) => {
+        const k = foldText(a);
+        if (k) avoidedAllergens.add(k);
+      });
+      syncAvoidButtons();
+      if (exclInput) {
+        exclInput.value = hasExclParam ? params.get("exclude") : (saved.foods || []).join(", ");
       }
     }
 
-    function apply(writeUrl) {
+    function apply(writeUrl, saveExcl) {
       const f = currentFilters();
       const sorted = sortRecipes(items, f.sort);
       let visibleCount = 0;
@@ -232,6 +363,20 @@
       if (countEl) {
         countEl.textContent = "Showing " + visibleCount + " of " + items.length + " recipes";
       }
+      if (exclStatusEl) {
+        const foodCount = String(f.excludeFoods || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean).length;
+        const activeExclCount = (f.excludeAllergens ? f.excludeAllergens.length : 0) + foodCount;
+        if (activeExclCount > 0) {
+          exclStatusEl.textContent = activeExclCount + " exclusion" + (activeExclCount === 1 ? "" : "s") + " active (saved)";
+          exclStatusEl.hidden = false;
+        } else {
+          exclStatusEl.textContent = "";
+          exclStatusEl.hidden = true;
+        }
+      }
       if (emptyEl) emptyEl.hidden = visibleCount > 0;
       if (resetBtn) resetBtn.hidden = !hasActiveFilters(f);
 
@@ -244,14 +389,18 @@
         b.classList.toggle("is-active", ingTokens.indexOf(chipVal) !== -1);
       });
 
+      if (saveExcl) persistExclusions(f);
       if (writeUrl) syncUrl(f);
     }
 
     [qInput, ingInput].forEach((el) => {
-      if (el) el.addEventListener("input", () => apply(true));
+      if (el) el.addEventListener("input", () => apply(true, false));
     });
+    if (exclInput) {
+      exclInput.addEventListener("input", () => apply(true, true));
+    }
     [courseSel, timeSel, diffSel, cuisineSel, seasonSel, sortSel].forEach((el) => {
-      if (el) el.addEventListener("change", () => apply(true));
+      if (el) el.addEventListener("change", () => apply(true, false));
     });
 
     dietBtns.forEach((btn) => {
@@ -262,7 +411,18 @@
         const on = selectedDiets.has(key);
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", String(on));
-        apply(true);
+        apply(true, false);
+      });
+    });
+
+    avoidBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.saffronAvoidAllergen;
+        if (!key) return;
+        if (avoidedAllergens.has(key)) avoidedAllergens.delete(key);
+        else avoidedAllergens.add(key);
+        syncAvoidButtons();
+        apply(true, true);
       });
     });
 
@@ -279,7 +439,7 @@
         if (idx !== -1) cur.splice(idx, 1);
         else cur.push(chip);
         ingInput.value = cur.join(", ");
-        apply(true);
+        apply(true, false);
       });
     });
 
@@ -287,6 +447,7 @@
       resetBtn.addEventListener("click", () => {
         if (qInput) qInput.value = "";
         if (ingInput) ingInput.value = "";
+        if (exclInput) exclInput.value = "";
         if (courseSel) courseSel.value = "";
         if (timeSel) timeSel.value = "";
         if (diffSel) diffSel.value = "";
@@ -294,16 +455,35 @@
         if (seasonSel) seasonSel.value = "";
         if (sortSel) sortSel.value = "default";
         selectedDiets.clear();
+        avoidedAllergens.clear();
         dietBtns.forEach((b) => {
           b.classList.remove("is-active");
           b.setAttribute("aria-pressed", "false");
         });
-        apply(true);
+        syncAvoidButtons();
+        apply(true, true);
+      });
+    }
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("doxtr:exclusions-changed", (ev) => {
+        const detail = (ev && ev.detail) || {};
+        const nextAllergens = Array.isArray(detail.allergens) ? detail.allergens : [];
+        const nextFoods = Array.isArray(detail.foods) ? detail.foods.join(", ") : "";
+        const curKey = Array.from(avoidedAllergens).sort().join(",");
+        const nextKey = nextAllergens.slice().sort().join(",");
+        const curFoods = exclInput ? exclInput.value.trim() : "";
+        if (curKey === nextKey && curFoods === nextFoods.trim()) return;
+        avoidedAllergens.clear();
+        nextAllergens.forEach((a) => avoidedAllergens.add(foldText(a)));
+        syncAvoidButtons();
+        if (exclInput && document.activeElement !== exclInput) exclInput.value = nextFoods;
+        apply(false, false);
       });
     }
 
     restoreFromUrl();
-    apply(false);
+    apply(false, false);
   }
 
   function boot() {
