@@ -131,6 +131,19 @@
         <span aria-hidden="true">&#9998;</span>
         <span class="saffron-header-pill-label">Remix</span>
       </button>
+      {%- if saffron_kitchen_connect %}
+      <button
+        type="button"
+        class="doxtr-icon-btn saffron-header-pill saffron-header-kitchen-btn"
+        data-saffron-open-kitchen-connect
+        aria-controls="doxtr-kitchen-connect-modal"
+        aria-label="My Kitchen settings and browser-saved recipes"
+        title="My Kitchen (Home Pi Bridge &amp; Local Favorites)"
+      >
+        <span aria-hidden="true">&#8962;</span>
+        <span class="saffron-header-pill-label">Kitchen</span>
+      </button>
+      {%- endif %}
       {%- if theme_show_search_button|tobool %}
       {%- set _search_key = theme_search_shortcut|default('/') %}
       <button

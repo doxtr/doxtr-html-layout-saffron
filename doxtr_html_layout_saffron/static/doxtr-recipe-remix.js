@@ -224,14 +224,54 @@
     return "";
   }
 
+  function extractImageEntries(imageField) {
+    var out = [];
+    var seen = {};
+    function visit(item) {
+      if (!item) return;
+      if (Array.isArray(item)) {
+        for (var i = 0; i < item.length; i++) visit(item[i]);
+        return;
+      }
+      if (typeof item === "string") {
+        var u = item.trim().replace(/^(?:\.\.\/)+_images\//, "../images/").replace(/^_images\//, "../images/");
+        if (u && !seen[u]) {
+          seen[u] = true;
+          out.push({ "@type": "ImageObject", url: u });
+        }
+        return;
+      }
+      if (typeof item === "object") {
+        var raw = item.url || item.contentUrl || "";
+        var urls = Array.isArray(raw) ? raw : [raw];
+        var cap = cleanText(item.caption || item.name || "");
+        for (var j = 0; j < urls.length; j++) {
+          var us = String(urls[j] || "").trim().replace(/^(?:\.\.\/)+_images\//, "../images/").replace(/^_images\//, "../images/");
+          if (us && !seen[us]) {
+            seen[us] = true;
+            var obj = { "@type": "ImageObject", url: us };
+            if (cap) obj.caption = cap;
+            out.push(obj);
+          }
+        }
+      }
+    }
+    visit(imageField);
+    return out;
+  }
+
   function flattenInstructions(raw) {
     var steps = [];
+    var stepImages = [];
     var notes = [];
     function visit(item) {
       if (!item) return;
       if (typeof item === "string") {
         var t = cleanText(item);
-        if (t) steps.push(t);
+        if (t) {
+          steps.push(t);
+          stepImages.push([]);
+        }
         return;
       }
       if (Array.isArray(item)) {
@@ -250,11 +290,14 @@
           return;
         }
         var st = cleanText(item.text || item.name || item.description || "");
-        if (st) steps.push(st);
+        if (st) {
+          steps.push(st);
+          stepImages.push(extractImageEntries(item.image));
+        }
       }
     }
     visit(raw);
-    return { steps: steps, notes: notes };
+    return { steps: steps, stepImages: stepImages, notes: notes };
   }
 
   function normalizeDietLabels(rawDiet) {
@@ -328,13 +371,10 @@
       author = cleaned.author.name || "";
     }
 
-    var imgUrl = extractImageUrl(cleaned.image);
-    // Turn built HTML _images/<file> paths back into source ../images/<file>
-    imgUrl = imgUrl.replace(/^(?:\.\.\/)+_images\//, "../images/").replace(/^_images\//, "../images/");
-    var imgCaption =
-      cleaned.image && typeof cleaned.image === "object" && !Array.isArray(cleaned.image)
-        ? cleanText(cleaned.image.caption || "")
-        : "";
+    var allImgEntries = extractImageEntries(cleaned.image);
+    var imgUrl = allImgEntries.length ? allImgEntries[0].url : "";
+    var imgCaption = allImgEntries.length && allImgEntries[0].caption ? allImgEntries[0].caption : "";
+    var extraImages = allImgEntries.length > 1 ? allImgEntries.slice(1) : [];
 
     var toolList = [];
     if (Array.isArray(cleaned.tool)) {
@@ -360,6 +400,10 @@
     if (cleaned.nutrition) preserved.nutrition = cleaned.nutrition;
     if (cleaned.aggregateRating) preserved.aggregateRating = cleaned.aggregateRating;
     if (imgCaption) preserved.imageCaption = imgCaption;
+    if (extraImages.length) preserved.extraImages = extraImages;
+    if (inst.stepImages && inst.stepImages.some(function (arr) { return arr.length > 0; })) {
+      preserved.stepImages = inst.stepImages;
+    }
 
     return {
       name: finalTitle,
@@ -440,12 +484,18 @@
     if (tags.length) doc.keywords = tags.join(", ");
 
     var img = String(s.image || "").trim();
+    var extraList =
+      s.includeExtraImages !== false && s.preserved && Array.isArray(s.preserved.extraImages)
+        ? s.preserved.extraImages
+        : [];
     if (img) {
       var imgObj = { "@type": "ImageObject", url: img };
       if (s.preserved && s.preserved.imageCaption) {
         imgObj.caption = s.preserved.imageCaption;
       }
-      doc.image = imgObj;
+      doc.image = extraList.length ? [imgObj].concat(extraList) : imgObj;
+    } else if (extraList.length) {
+      doc.image = extraList.length === 1 ? extraList[0] : extraList;
     }
 
     if (s.preserved && s.preserved.aggregateRating) {
@@ -459,8 +509,17 @@
       .split(/\r?\n/)
       .map(function (x) { return x.trim(); })
       .filter(Boolean);
-    var instructions = stepLines.map(function (text) {
-      return { "@type": "HowToStep", text: text };
+    var stepImagesPreserved =
+      s.preserved && Array.isArray(s.preserved.stepImages) ? s.preserved.stepImages : [];
+    var instructions = stepLines.map(function (text, idx) {
+      var stepObj = { "@type": "HowToStep", text: text };
+      var sImgs = stepImagesPreserved[idx];
+      if (Array.isArray(sImgs) && sImgs.length === 1) {
+        stepObj.image = sImgs[0];
+      } else if (Array.isArray(sImgs) && sImgs.length > 1) {
+        stepObj.image = sImgs;
+      }
+      return stepObj;
     });
     var noteText = String(s.note || "").trim();
     if (noteText) {

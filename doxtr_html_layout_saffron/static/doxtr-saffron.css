@@ -1509,9 +1509,13 @@
     .saffron-timer-dock,
     #doxtr-mix-modal,
     #doxtr-remix-modal,
+    #doxtr-kitchen-connect-modal,
     #doxtr-search-modal,
+    .saffron-personal-bar,
     [data-saffron-remix-recipe],
-    [data-saffron-open-remix] {
+    [data-saffron-send-kitchen],
+    [data-saffron-open-remix],
+    [data-saffron-open-kitchen-connect] {
       display: none !important;
     }
     .doxtr-saffron-body {
@@ -2142,6 +2146,211 @@
     color: var(--dd-primary);
   }
 
+  /* Tier 1+2 Personal Bar & Home Kitchen Connect Modal */
+  .saffron-personal-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.75rem;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm, 8px);
+    background-color: var(--dd-surface);
+  }
+  .saffron-personal-fav,
+  .saffron-personal-yield-btn {
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .saffron-personal-fav:hover,
+  .saffron-personal-yield-btn:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+  }
+  .saffron-personal-fav.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-personal-yield-btn.is-active {
+    background-color: var(--dd-secondary);
+    border-color: var(--dd-secondary);
+    color: var(--dd-on-secondary, var(--dd-bg));
+  }
+  .saffron-personal-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.08rem;
+  }
+  .saffron-star-btn {
+    padding: 0.1rem 0.18rem;
+    border: 0;
+    background: transparent;
+    color: var(--dd-text-muted);
+    font-size: 1.08rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .saffron-star-btn.is-active,
+  .saffron-star-btn:hover {
+    color: var(--dd-accent);
+  }
+  .saffron-personal-sync-badge {
+    margin-inline-start: auto;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, var(--dd-secondary) 45%, var(--dd-border));
+    background-color: color-mix(in oklab, var(--dd-secondary) 12%, var(--dd-bg));
+    color: var(--dd-secondary);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .saffron-personal-sync-badge[hidden] { display: none; }
+  .saffron-send-kitchen-btn {
+    border-color: var(--dd-secondary) !important;
+    color: var(--dd-secondary) !important;
+  }
+  .saffron-send-kitchen-btn:hover {
+    background-color: var(--dd-secondary) !important;
+    color: var(--dd-on-secondary, var(--dd-bg)) !important;
+  }
+  .saffron-kitchen-modal { width: min(96vw, 44rem); }
+  .saffron-kitchen-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .saffron-kc-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 10px;
+    background-color: var(--dd-surface);
+  }
+  .saffron-kc-heading {
+    margin: 0;
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--dd-text);
+  }
+  .saffron-kc-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .saffron-kc-url-row .saffron-finder-input { flex: 1 1 14rem; min-width: 0; }
+  .saffron-kc-note,
+  .saffron-kc-stats {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--dd-text-muted);
+  }
+  .saffron-kc-docker summary {
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--dd-primary);
+  }
+  .saffron-kc-cmd {
+    margin: 0.4rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.72rem;
+    overflow-x: auto;
+  }
+  .saffron-kc-active-note {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-start;
+  }
+  .saffron-kc-active-note[hidden] { display: none; }
+  .saffron-kc-active-note .saffron-remix-field { width: 100%; }
+  .saffron-kc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .saffron-kc-file-label { cursor: pointer; display: inline-flex; align-items: center; }
+  .saffron-kc-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--dd-text-muted);
+    cursor: pointer;
+  }
+  .saffron-kc-opt input { margin-top: 0.18rem; flex: 0 0 auto; }
+
+  .saffron-recipe-gallery {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.75rem;
+  }
+  .saffron-gallery-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+  }
+  .saffron-gallery-img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--dd-border);
+    display: block;
+  }
+  .saffron-gallery-caption {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+    line-height: 1.3;
+  }
+  .saffron-step-media {
+    margin-top: 0.6rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 0.55rem;
+  }
+  .saffron-step-img {
+    width: 100%;
+    max-width: 28rem;
+    max-height: 18rem;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--dd-border);
+    display: block;
+  }
+  .saffron-step-caption {
+    margin: 0.25rem 0 0;
+    font-size: 0.8rem;
+    color: var(--dd-text-muted);
+    font-style: italic;
+  }
+
   @media (max-width: 640px) {
     .doxtr-saffron-header .doxtr-header-inner {
       gap: 0.2rem;
@@ -2168,8 +2377,8 @@
       justify-content: center;
     }
     .doxtr-saffron-header .doxtr-brand-name {
-      font-size: 0.92rem;
-      max-width: 6.6rem;
+      font-size: 0.88rem;
+      max-width: 5.4rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

@@ -473,7 +473,108 @@ assert(!ghBig.url.includes("&value="));
 const bm = remix.buildBookmarkletHref("https://doxtr.github.io/doxkitchen/");
 assert(bm.startsWith("javascript:"));
 new Function(bm.slice("javascript:".length));
+
+// Multi-image preservation across schemaToFormState -> buildRecipeJsonLd (extra gallery + step photos)
+const multiState = remix.schemaToFormState({{
+  "@context": "https://schema.org",
+  "@type": "Recipe",
+  identifier: "multi-bun",
+  name: "Multi Bun",
+  image: [
+    {{ "@type": "ImageObject", url: "../_images/hero.jpg", caption: "Hero" }},
+    {{ "@type": "ImageObject", url: "../_images/crumb.jpg", caption: "Crumb shot" }}
+  ],
+  recipeIngredient: ["500 g flour"],
+  recipeInstructions: [
+    {{ "@type": "HowToStep", text: "Knead dough.", image: {{ "@type": "ImageObject", url: "../_images/knead.jpg", caption: "Windowpane test" }} }},
+    {{ "@type": "HowToStep", text: "Bake 20 min." }}
+  ]
+}}, {{ asCopy: true }});
+assert.strictEqual(multiState.image, "../images/hero.jpg");
+assert.strictEqual(multiState.preserved.extraImages.length, 1);
+assert.strictEqual(multiState.preserved.extraImages[0].url, "../images/crumb.jpg");
+assert.strictEqual(multiState.preserved.stepImages[0][0].url, "../images/knead.jpg");
+const multiOut = remix.buildRecipeJsonLd(multiState);
+assert(Array.isArray(multiOut.image) && multiOut.image.length === 2);
+assert.strictEqual(multiOut.image[1].url, "../images/crumb.jpg");
+assert.strictEqual(multiOut.recipeInstructions[0].image.url, "../images/knead.jpg");
+multiState.includeExtraImages = false;
+const multiOptOut = remix.buildRecipeJsonLd(multiState);
+assert(!Array.isArray(multiOptOut.image));
+assert.strictEqual(multiOptOut.image.url, "../images/hero.jpg");
+assert.strictEqual(multiOptOut.recipeInstructions[0].image.url, "../images/knead.jpg");
 console.log("JS_REMIX_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_REMIX_OK" in proc.stdout
+
+
+def test_kitchen_connect_modal_js_and_css(tmp_path: Path) -> None:
+    pkg_dir = Path(html_saffron.__file__).resolve().parent
+    kc_js = pkg_dir / "static" / "doxtr-kitchen-connect.js"
+    assert kc_js.is_file()
+    assert (pkg_dir / "partials" / "kitchen_connect_modal.html").is_file()
+    css_txt = (pkg_dir / "static" / "doxtr-saffron.css").read_text(encoding="utf-8")
+    for tok in (".saffron-personal-bar", ".saffron-kitchen-modal", ".saffron-send-kitchen-btn"):
+        assert tok in css_txt
+
+    src = tmp_path / "src_kc"
+    out = tmp_path / "out_kc"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        'project = "OpenRecipeDemo"\n'
+        'extensions = ["doxtr_html_layout_saffron"]\n'
+        'html_theme = "doxtr_saffron"\n'
+        'doxtr_theme_saffron_kitchen_connect = True\n'
+        'doxtr_theme_saffron_public_base_url = "https://openrecipe.eu"\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("OpenRecipeDemo\n==============\n\nWelcome.\n", encoding="utf-8")
+    Sphinx(src, src, out, tmp_path / "dt_kc", buildername="html").build(force_all=True)
+    idx_txt = (out / "index.html").read_text(encoding="utf-8")
+    assert "doxtr-kitchen-connect-modal" in idx_txt
+    assert "data-saffron-pi-include-extra" in idx_txt
+    assert "data-saffron-open-kitchen-connect" in idx_txt
+    assert "doxtr-kitchen-connect.js" in idx_txt
+    assert 'data-saffron-public-base-url="https://openrecipe.eu"' in idx_txt
+    assert (out / "_static" / "doxtr-kitchen-connect.js").is_file()
+
+    script = f"""
+const assert = require("assert");
+const kc = require({json.dumps(str(kc_js))});
+
+assert.strictEqual(kc.normalizePiUrl("openrecipe.local:8080/"), "http://openrecipe.local:8080");
+assert.strictEqual(kc.normalizePiUrl("https://kitchen.example.eu/"), "https://kitchen.example.eu");
+assert.strictEqual(kc.isHttpsUrl("http://openrecipe.local:8080"), false);
+assert.strictEqual(kc.isHttpsUrl("https://kitchen.example.eu"), true);
+assert.strictEqual(
+  kc.buildPiImportUrl("http://pi.local:8080", "https://openrecipe.eu/_static/recipes/hildabroetchen.jsonld"),
+  "http://pi.local:8080/import?url=https%3A%2F%2Fopenrecipe.eu%2F_static%2Frecipes%2Fhildabroetchen.jsonld"
+);
+assert.strictEqual(
+  kc.buildPiImportUrl(
+    "http://pi.local:8080",
+    "https://openrecipe.eu/_static/recipes/hildabroetchen.jsonld",
+    {{ includeExtraImages: false }}
+  ),
+  "http://pi.local:8080/import?url=https%3A%2F%2Fopenrecipe.eu%2F_static%2Frecipes%2Fhildabroetchen.jsonld&include_extra_images=0"
+);
+
+const mem = new Map();
+const storage = {{ getItem: (k) => mem.get(k) || null, setItem: (k, v) => mem.set(k, String(v)) }};
+let st = kc.loadLocalState(storage);
+st = kc.setRecipePref(st, "hildabroetchen", {{ favorite: true, rating: 5, preferredYield: 20, note: "Extra lemon" }});
+kc.saveLocalState(st, storage);
+const loaded = kc.loadLocalState(storage);
+assert.strictEqual(loaded.recipes.hildabroetchen.favorite, true);
+assert.strictEqual(loaded.recipes.hildabroetchen.rating, 5);
+assert.strictEqual(loaded.recipes.hildabroetchen.preferredYield, 20);
+assert.deepStrictEqual(kc.countStats(loaded), {{ total: 1, favorites: 1, rated: 1, yields: 1, notes: 1 }});
+
+const backup = kc.exportBackupJson(loaded);
+const merged = kc.importBackupJson(kc.setRecipePref({{}}, "pasta", {{ favorite: true }}), backup);
+assert.strictEqual(kc.countStats(merged).total, 2);
+console.log("JS_KITCHEN_CONNECT_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_KITCHEN_CONNECT_OK" in proc.stdout

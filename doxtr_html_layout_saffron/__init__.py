@@ -27,7 +27,7 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +94,8 @@ def _on_builder_inited(app: Any) -> None:
     app.add_js_file("doxtr-nutrition-mix.js", priority=685)
     app.add_js_file("doxtr-recipe-finder.js", priority=690)
     app.add_js_file("doxtr-recipe-remix.js", priority=695)
+    if bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)):
+        app.add_js_file("doxtr-kitchen-connect.js", priority=698)
 
 
 def _inject_page_context(
@@ -157,6 +159,14 @@ def _inject_page_context(
     context.setdefault(
         "saffron_contribute_dir",
         str(getattr(app.config, "doxtr_theme_saffron_contribute_dir", "source") or "source").strip(),
+    )
+    context.setdefault(
+        "saffron_kitchen_connect",
+        bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)),
+    )
+    context.setdefault(
+        "saffron_public_base_url",
+        str(getattr(app.config, "doxtr_theme_saffron_public_base_url", "") or "").strip().rstrip("/"),
     )
 
     body = context.get("body") or ""
@@ -254,6 +264,8 @@ def setup(app: Any) -> dict[str, Any]:
     add_config_value_if_missing(app, "doxtr_theme_saffron_contribute_url", "", "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_contribute_branch", "main", "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_contribute_dir", "source", "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_kitchen_connect", False, "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_public_base_url", "", "html")
 
     app.add_html_theme("doxtr_saffron", str(THEME_DIR))
     app.add_html_theme("doxtr_html_layout_saffron", str(THEME_DIR))
