@@ -889,3 +889,68 @@ def test_configurable_header_direct_and_menu_tools(tmp_path: Path) -> None:
     assert [b["data-saffron-tool-id"] for b in s3.select("[data-saffron-tools-dropdown] [data-saffron-tool-id]")] == ["timers", "plan", "mix"]
     assert s3.select_one(".saffron-tools-trigger-label").get_text(strip=True) == "More Tools"
     assert len(s3.select("#doxtr-mobile-drawer [data-saffron-drawer-proxy]")) == 3
+
+
+def test_modal_scroll_height_contract() -> None:
+    """All Saffron <dialog> modals share --saffron-modal-max-h so inner cards never clip."""
+    import re
+
+    static_dir = Path(html_saffron.__file__).resolve().parent / "static"
+    css = (static_dir / "doxtr-saffron.css").read_text(encoding="utf-8")
+
+    # Helper to extract the rule body for an exact selector (first occurrence or all occurrences)
+    def rule_blocks(selector: str) -> list[str]:
+        pattern = re.compile(rf"(?m)^[ \t]*{re.escape(selector)}\s*\{{([^}}]*)\}}")
+        return pattern.findall(css)
+
+    base_dialog_blocks = rule_blocks("dialog.doxtr-search-modal")
+    assert base_dialog_blocks, "Missing dialog.doxtr-search-modal rule"
+    base_dialog = "\n".join(base_dialog_blocks)
+    assert "--saffron-modal-max-h:" in base_dialog
+    assert "max-height: var(--saffron-modal-max-h);" in base_dialog
+    assert "display: flex" not in base_dialog, "display: flex must only be on dialog.doxtr-search-modal[open]"
+
+    open_dialog_blocks = rule_blocks("dialog.doxtr-search-modal[open]")
+    assert open_dialog_blocks, "Missing dialog.doxtr-search-modal[open] rule"
+    open_dialog = "\n".join(open_dialog_blocks)
+    assert "display: flex;" in open_dialog
+    assert "flex-direction: column;" in open_dialog
+
+    card_blocks = rule_blocks(".doxtr-search-dialog-card")
+    assert card_blocks
+    assert "max-height: calc(var(--saffron-modal-max-h) - 4px);" in "\n".join(card_blocks)
+
+    for modal_sel in (
+        ".saffron-plan-modal",
+        ".saffron-remix-modal",
+        ".saffron-kitchen-modal",
+        ".saffron-mix-modal",
+    ):
+        blocks = rule_blocks(modal_sel)
+        assert blocks, f"Missing {modal_sel}"
+        body = "\n".join(blocks)
+        assert "--saffron-modal-max-h:" in body, f"{modal_sel} must set --saffron-modal-max-h"
+        assert "max-height: 92vh" not in body
+
+    for card_sel in (
+        ".saffron-plan-card",
+        ".saffron-remix-card",
+        ".saffron-kitchen-card",
+        ".saffron-mix-card",
+    ):
+        blocks = rule_blocks(card_sel)
+        assert blocks, f"Missing {card_sel}"
+        body = "\n".join(blocks)
+        assert "max-height: 90vh" not in body, f"{card_sel} must not hardcode max-height: 90vh"
+        assert "max-height: 88vh" not in body, f"{card_sel} must not hardcode max-height: 88vh"
+        assert "overscroll-behavior: contain;" in body, f"{card_sel} missing overscroll-behavior: contain"
+        child_blocks = rule_blocks(f"{card_sel} > *")
+        assert child_blocks and "flex-shrink: 0;" in "\n".join(child_blocks), (
+            f"{card_sel} > * must set flex-shrink: 0"
+        )
+
+    assert "#doxtr-meal-plan-modal[open]" in css
+    mp_js = (static_dir / "doxtr-meal-planner.js").read_text(encoding="utf-8")
+    assert "cardEl.scrollTop = 0" in mp_js
+    assert "preventScroll: true" in mp_js
+    assert "(pointer: coarse)" in mp_js

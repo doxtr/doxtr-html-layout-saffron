@@ -685,6 +685,7 @@
     document.body.dataset.saffronPlanBound = "true";
 
     var dialog = document.getElementById("doxtr-meal-plan-modal");
+    var cardEl = dialog ? dialog.querySelector(".saffron-plan-card") : null;
     var plan = loadMealPlan();
     var activeWeek = getWeekStartIso(todayIso());
     var showExcluded = false;
@@ -1126,6 +1127,15 @@
       }
     }
 
+    function focusNoScroll(el) {
+      if (!el || typeof el.focus !== "function") return;
+      try {
+        el.focus({ preventScroll: true });
+      } catch (_err) {
+        el.focus();
+      }
+    }
+
     function openModal(preselectRecipeId) {
       if (!dialog) return;
       populateDaySelect();
@@ -1142,10 +1152,17 @@
       } else {
         dialog.setAttribute("open", "open");
       }
-      if (preselectRecipeId && daySel) daySel.focus();
-      else if (recipeInput) {
-        recipeInput.focus();
+      if (cardEl) cardEl.scrollTop = 0;
+      var isCoarsePointer = Boolean(
+        typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
+      );
+      if (preselectRecipeId && daySel) {
+        focusNoScroll(daySel);
+      } else if (recipeInput && !isCoarsePointer) {
+        focusNoScroll(recipeInput);
         openRecipeList();
+      } else {
+        focusNoScroll(dialog.querySelector("[data-saffron-plan-close]"));
       }
     }
 

@@ -27,7 +27,7 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.7.2"
+__version__ = "0.7.3"
 
 logger = logging.getLogger(__name__)
 
