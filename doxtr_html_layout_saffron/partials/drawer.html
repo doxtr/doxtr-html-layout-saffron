@@ -114,6 +114,18 @@
             </svg>
             <span>{{ saffron_t('tools.board_drawer')|e }}</span>
           </a>
+          {%- if saffron_downloads_enabled %}
+          <a
+            class="saffron-drawer-tool-btn is-wide saffron-drawer-downloads-link"
+            href="{{ pathto('downloads')|e }}"
+            data-saffron-downloads-link
+          >
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 3.2v9.2M6.5 9.2 10 12.7l3.5-3.5M4 15.8h12"/>
+            </svg>
+            <span>{{ saffron_t('tools.downloads_drawer')|e }}</span>
+          </a>
+          {%- endif %}
         </div>
       </section>
       {%- endif %}

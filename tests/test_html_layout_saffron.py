@@ -1177,3 +1177,45 @@ console.log("JS_MULTILINGUAL_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_MULTILINGUAL_OK" in proc.stdout
+
+
+def test_lang_dropdown_opaque_tokens_and_downloads_page(tmp_path: Path) -> None:
+    css = (
+        Path(__file__).resolve().parent.parent
+        / "doxtr_html_layout_saffron"
+        / "static"
+        / "doxtr-saffron.css"
+    ).read_text(encoding="utf-8")
+    for bad in ("--doxtr-surface", "--doxtr-border", "--doxtr-text", "--doxtr-primary", "--doxtr-page", "--doxtr-font-body"):
+        assert bad not in css, f"Undefined CSS variable {bad} leaked into doxtr-saffron.css"
+    assert ".saffron-lang-dropdown {" in css
+    assert "background-color: var(--dd-bg);" in css
+
+    src = tmp_path / "src_dl"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        "\n".join(
+            [
+                "project = 'DownloadsTest'",
+                "language = 'de'",
+                "extensions = ['doxtr_theme_saffron', 'doxtr_html_layout_saffron']",
+                "doxtr_theme_saffron_languages = ['en', 'de', 'fr', 'it', 'es', 'mt']",
+                "doxtr_theme_saffron_downloads_enabled = True",
+                "html_theme = 'doxtr_saffron'",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("Start\n=====\n\nHallo.\n", encoding="utf-8")
+    out = tmp_path / "out_dl"
+    Sphinx(src, src, out, tmp_path / "dt_dl", buildername="html").build(force_all=True)
+
+    assert (out / "downloads.html").is_file()
+    assert (out / "_static" / "doxtr-downloads.js").is_file()
+    dl_html = (out / "downloads.html").read_text(encoding="utf-8")
+    assert 'data-saffron-downloads' in dl_html
+    assert 'data-saffron-default-lang="de"' in dl_html
+    assert "Kochbuch-Downloads" in dl_html
+    idx_html = (out / "index.html").read_text(encoding="utf-8")
+    assert "data-saffron-downloads-link" in idx_html
+    assert 'href="downloads.html"' in idx_html

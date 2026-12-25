@@ -10,6 +10,9 @@
       {%- if show_sphinx %}
       <span>Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> {{ sphinx_version|e }} and Doxtr Saffron.</span>
       {%- endif %}
+      {%- if saffron_downloads_enabled %}
+      <span>· <a href="{{ pathto('downloads')|e }}">{{ saffron_t('nav.downloads')|e }} (PDF &amp; ePub)</a></span>
+      {%- endif %}
     </p>
     {%- if doxtr_brand and doxtr_brand.footer_text %}
     <p class="doxtr-footer-brand">{{ doxtr_brand.footer_text|e }}</p>

@@ -49,13 +49,13 @@ except Exception:  # pragma: no cover - standalone fallback without theme packag
     def _export_js_i18n_payload(lang: str | None = None) -> dict[str, Any]:
         return {"lang": "en", "supportedLanguages": list(_LANGUAGE_META.values()), "messages": {}, "thesaurus": {}}
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 logger = logging.getLogger(__name__)
 
 THEME_DIR = Path(__file__).resolve().parent
 HTML_BUILDERS = frozenset({"html", "dirhtml", "singlehtml", "readthedocs"})
-_SKIP_SEARCH_STEMS = frozenset({"search", "genindex", "modindex", "py-modindex", "meal-plan"})
+_SKIP_SEARCH_STEMS = frozenset({"search", "genindex", "modindex", "py-modindex", "meal-plan", "downloads"})
 
 ALL_HEADER_TOOLS = ("timers", "plan", "mix", "remix", "kitchen")
 DEFAULT_HEADER_DIRECT_TOOLS = ("timers", "plan")
@@ -270,6 +270,8 @@ def _on_builder_inited(app: Any) -> None:
     app.add_js_file("doxtr-meal-planner.js", priority=688)
     app.add_js_file("doxtr-recipe-finder.js", priority=690)
     app.add_js_file("doxtr-recipe-remix.js", priority=695)
+    if bool(getattr(app.config, "doxtr_theme_saffron_downloads_enabled", False)):
+        app.add_js_file("doxtr-downloads.js", priority=696)
     if bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)):
         app.add_js_file("doxtr-kitchen-connect.js", priority=698)
 
@@ -340,6 +342,14 @@ def _inject_page_context(
         "saffron_kitchen_connect",
         bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)),
     )
+    context.setdefault(
+        "saffron_downloads_enabled",
+        bool(getattr(app.config, "doxtr_theme_saffron_downloads_enabled", False)),
+    )
+    context.setdefault(
+        "saffron_downloads_manifest",
+        str(getattr(app.config, "doxtr_theme_saffron_downloads_manifest", "_static/doxtr-downloads-manifest.js") or "_static/doxtr-downloads-manifest.js"),
+    )
     direct_tools, menu_tools, tools_menu_label = resolve_header_tools(
         app.config,
         context,
@@ -396,7 +406,7 @@ def _collect_extra_pages(app: Any) -> list[tuple[str, dict[str, Any], str]]:
     if builder_name == "singlehtml":
         return []
     lang = _active_lang(app)
-    return [
+    pages: list[tuple[str, dict[str, Any], str]] = [
         (
             "meal-plan",
             {
@@ -406,6 +416,18 @@ def _collect_extra_pages(app: Any) -> list[tuple[str, dict[str, Any], str]]:
             "meal_plan.html",
         )
     ]
+    if bool(getattr(app.config, "doxtr_theme_saffron_downloads_enabled", False)):
+        pages.append(
+            (
+                "downloads",
+                {
+                    "title": _i18n_t(lang, "downloads.page_title"),
+                    "saffron_full_bleed_page": True,
+                },
+                "downloads.html",
+            )
+        )
+    return pages
 
 
 def _write_i18n_bundle(app: Any, static_dir: Path) -> None:

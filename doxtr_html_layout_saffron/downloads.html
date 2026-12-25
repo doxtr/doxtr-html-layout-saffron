@@ -1,0 +1,76 @@
+{%- extends "layout.html" -%}
+{%- set title = saffron_t('downloads.page_title') -%}
+
+{%- block content %}
+<div class="doxtr-shell saffron-downloads-shell" data-has-left="false" data-has-right="false">
+  <main id="main-content" class="doxtr-main saffron-downloads-main" tabindex="-1">
+    <section
+      id="doxtr-downloads-page"
+      class="saffron-downloads"
+      data-saffron-downloads
+      data-saffron-default-lang="{{ saffron_lang|default('en')|e }}"
+      aria-labelledby="saffron-downloads-heading"
+    >
+      <header class="saffron-downloads-head">
+        <div class="saffron-downloads-title-group">
+          <h1 id="saffron-downloads-heading" class="saffron-downloads-title">{{ saffron_t('downloads.heading')|e }}</h1>
+          <p class="saffron-downloads-subtitle">{{ saffron_t('downloads.subtitle')|e }}</p>
+        </div>
+      </header>
+
+      <div class="saffron-downloads-controls" role="region" aria-label="{{ saffron_t('downloads.language_filter')|e }}">
+        <div class="saffron-downloads-filter-group">
+          <span class="saffron-downloads-filter-label" id="saffron-dl-lang-label">{{ saffron_t('downloads.language_filter')|e }}</span>
+          <div
+            class="saffron-downloads-lang-bar"
+            data-saffron-dl-lang-bar
+            role="group"
+            aria-labelledby="saffron-dl-lang-label"
+          >
+            {%- for item in saffron_languages|default([]) %}
+            <button
+              type="button"
+              class="saffron-dl-pill{% if item.code == saffron_lang %} is-active{% endif %}"
+              data-saffron-dl-lang="{{ item.code|e }}"
+              aria-pressed="{{ 'true' if item.code == saffron_lang else 'false' }}"
+            >
+              <span class="saffron-dl-pill-code">{{ item.short|e }}</span>
+              <span class="saffron-dl-pill-name">{{ item.native|e }}</span>
+            </button>
+            {%- endfor %}
+          </div>
+        </div>
+
+        <div class="saffron-downloads-filter-group">
+          <span class="saffron-downloads-filter-label" id="saffron-dl-cat-label">{{ saffron_t('downloads.category_filter')|e }}</span>
+          <div
+            class="saffron-downloads-cat-bar"
+            data-saffron-dl-cat-bar
+            role="group"
+            aria-labelledby="saffron-dl-cat-label"
+          ></div>
+        </div>
+      </div>
+
+      <p class="saffron-downloads-status" data-saffron-dl-status role="status">{{ saffron_t('downloads.loading')|e }}</p>
+
+      <section class="saffron-downloads-featured" data-saffron-dl-all aria-label="{{ saffron_t('downloads.all_recipes_title')|e }}"></section>
+
+      <section class="saffron-downloads-categories-wrap" aria-labelledby="saffron-dl-cats-heading">
+        <h2 id="saffron-dl-cats-heading" class="saffron-downloads-section-title">{{ saffron_t('downloads.categories_heading')|e }}</h2>
+        <div class="saffron-downloads-grid" data-saffron-dl-categories></div>
+      </section>
+
+      <p class="saffron-downloads-empty" data-saffron-dl-empty hidden>{{ saffron_t('downloads.empty_state')|e }}</p>
+
+      <aside class="saffron-downloads-kitchen-note">
+        <p>{{ saffron_t('downloads.kitchen_note')|e }}</p>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="{{ pathto(saffron_downloads_manifest|default('_static/doxtr-downloads-manifest.js'), 1)|e }}"></script>
+{% include "partials/drawer.html" %}
+{%- block lightbox %}{% include "partials/lightbox.html" %}{%- endblock %}
+{%- endblock %}

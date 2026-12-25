@@ -35,7 +35,7 @@ jobs:
         run: |
           pip install "doxtr-theme-core>=0.9.0" "doxtr-html-layout-core>=0.5.0"
           pip install "doxtr-theme-solarized>=0.2.0" || true
-          pip install "doxtr-theme-saffron>=0.8.0"
+          pip install "doxtr-theme-saffron>=0.9.0"
           pip install --no-deps dist/*.whl
       - name: Run tests
         run: python -m pytest tests/ -v --tb=short

@@ -4183,10 +4183,10 @@
 @layer components {
   .saffron-localized-name {
     display: inline-block;
-    font-family: var(--doxtr-font-body, 'Lato', sans-serif);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
     font-size: 0.72em;
     font-weight: 500;
-    color: var(--doxtr-text-muted);
+    color: var(--dd-text-muted);
     margin-left: 0.25rem;
     vertical-align: baseline;
   }
@@ -4197,9 +4197,9 @@
     margin: 0.35rem 0 0.6rem;
     font-size: 0.8rem;
     border-radius: 999px;
-    background: var(--doxtr-surface-alt);
-    color: var(--doxtr-text-muted);
-    border: 1px solid var(--doxtr-border);
+    background-color: var(--dd-surface-alt);
+    color: var(--dd-text-muted);
+    border: 1px solid var(--dd-border);
   }
   .saffron-lang-menu {
     position: relative;
@@ -4228,10 +4228,11 @@
     min-width: 10.5rem;
     padding: 0.35rem;
     border-radius: 0.75rem;
-    border: 1px solid var(--doxtr-border);
-    background: var(--doxtr-surface);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
-    z-index: 60;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    box-shadow: var(--saffron-shadow-hover);
+    z-index: 95;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
@@ -4246,18 +4247,18 @@
     padding: 0.48rem 0.65rem;
     border-radius: 0.5rem;
     text-decoration: none;
-    color: var(--doxtr-text);
+    color: var(--dd-text);
     font-size: 0.88rem;
     font-weight: 500;
   }
   .saffron-lang-item:hover,
   .saffron-lang-item:focus-visible {
-    background: var(--doxtr-surface-alt);
-    color: var(--doxtr-primary);
+    background-color: var(--dd-surface-alt);
+    color: var(--dd-primary);
   }
   .saffron-lang-item.is-active {
-    background: color-mix(in srgb, var(--doxtr-primary) 13%, transparent);
-    color: var(--doxtr-primary);
+    background-color: color-mix(in oklab, var(--dd-primary) 13%, var(--dd-surface));
+    color: var(--dd-primary);
     font-weight: 700;
   }
   .saffron-lang-item-code {
@@ -4267,7 +4268,8 @@
     width: 1.75rem;
     padding: 0.12rem 0;
     border-radius: 0.35rem;
-    background: var(--doxtr-surface-alt);
+    background-color: var(--dd-surface-alt);
+    color: var(--dd-text-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -4283,17 +4285,17 @@
     justify-content: center;
     padding: 0.42rem 0.4rem;
     border-radius: 0.55rem;
-    border: 1px solid var(--doxtr-border);
-    background: var(--doxtr-surface);
-    color: var(--doxtr-text);
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
     text-decoration: none;
     font-size: 0.82rem;
     font-weight: 600;
   }
   .saffron-drawer-lang-pill.is-active {
-    background: var(--doxtr-primary);
-    border-color: var(--doxtr-primary);
-    color: var(--doxtr-page);
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
   }
   @media (max-width: 720px) {
     .saffron-lang-trigger {
@@ -4302,6 +4304,282 @@
     .saffron-lang-trigger .saffron-header-icon,
     .saffron-lang-trigger .saffron-tools-caret {
       display: none;
+    }
+  }
+
+  /* Dedicated Downloads Page (PDF Light/Dark & ePub3) */
+  .saffron-downloads-shell {
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: clamp(1rem, 2.5vw, 2rem) clamp(1rem, 3vw, 2rem) 3rem;
+  }
+  .saffron-downloads-main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .saffron-downloads-head {
+    margin-bottom: 1.4rem;
+  }
+  .saffron-downloads-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+    line-height: 1.15;
+    color: var(--dd-text);
+    border: none;
+  }
+  .saffron-downloads-subtitle {
+    margin: 0;
+    max-width: 68ch;
+    color: var(--dd-text-muted);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .saffron-downloads-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem 1.15rem;
+    border-radius: var(--saffron-radius, 12px);
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    margin-bottom: 1rem;
+  }
+  .saffron-downloads-filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.75rem;
+  }
+  .saffron-downloads-filter-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dd-text-muted);
+    min-width: 5.5rem;
+  }
+  .saffron-downloads-lang-bar,
+  .saffron-downloads-cat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+  }
+  .saffron-dl-pill,
+  .saffron-dl-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0.35rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .saffron-dl-pill:hover,
+  .saffron-dl-cat-pill:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-dl-pill.is-active,
+  .saffron-dl-cat-pill.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-dl-pill-code {
+    font-family: var(--dd-font-mono, 'IBM Plex Mono', monospace);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.08rem 0.3rem;
+    border-radius: 5px;
+    background-color: color-mix(in oklab, currentColor 14%, transparent);
+  }
+  .saffron-dl-cat-count {
+    font-size: 0.72rem;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+  }
+  .saffron-downloads-status {
+    margin: 0.25rem 0 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--dd-text-muted);
+  }
+  .saffron-downloads-section-title {
+    margin: 1.65rem 0 0.85rem;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: 1.55rem;
+    color: var(--dd-text);
+    border: none;
+  }
+  .saffron-downloads-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+    gap: 1rem;
+  }
+  .saffron-dl-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--saffron-radius, 12px);
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    box-shadow: var(--saffron-shadow);
+  }
+  .saffron-dl-card-featured {
+    border-top: 3px solid var(--dd-primary);
+    background-color: var(--dd-bg);
+    padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  }
+  .saffron-dl-kicker {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dd-primary);
+    margin-bottom: 0.28rem;
+  }
+  .saffron-dl-card-title {
+    margin: 0 0 0.35rem;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: 1.38rem;
+    line-height: 1.2;
+    color: var(--dd-text);
+    border: none;
+  }
+  .saffron-dl-card-featured .saffron-dl-card-title {
+    font-size: clamp(1.55rem, 2.5vw, 1.95rem);
+  }
+  .saffron-dl-card-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--dd-text-muted);
+  }
+  .saffron-dl-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .saffron-dl-actions.is-featured {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 0.75rem;
+  }
+  .saffron-dl-btn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.62rem 0.8rem;
+    border-radius: var(--saffron-radius-sm, 8px);
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    text-decoration: none;
+    transition: transform 120ms ease, border-color 140ms ease, background-color 140ms ease;
+  }
+  .saffron-dl-btn:hover,
+  .saffron-dl-btn:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-dl-btn.is-light {
+    border-color: color-mix(in oklab, var(--dd-primary) 45%, var(--dd-border));
+  }
+  .saffron-dl-btn.is-light .saffron-dl-btn-icon {
+    color: var(--dd-primary);
+  }
+  .saffron-dl-btn.is-dark {
+    background-color: #211B16;
+    border-color: #44382E;
+    color: #F5EFE6;
+  }
+  .saffron-dl-btn.is-dark:hover {
+    background-color: #2C241D;
+    border-color: #F08A5D;
+  }
+  .saffron-dl-btn.is-dark .saffron-dl-btn-hint,
+  .saffron-dl-btn.is-dark .saffron-dl-btn-size {
+    color: #C4B6A4;
+  }
+  .saffron-dl-btn.is-dark .saffron-dl-btn-icon {
+    color: #F08A5D;
+  }
+  .saffron-dl-btn.is-epub {
+    border-color: color-mix(in oklab, var(--dd-secondary) 50%, var(--dd-border));
+  }
+  .saffron-dl-btn.is-epub .saffron-dl-btn-icon {
+    color: var(--dd-secondary);
+  }
+  .saffron-dl-btn-top {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .saffron-dl-btn-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .saffron-dl-btn-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .saffron-dl-btn-size {
+    font-family: var(--dd-font-mono, 'IBM Plex Mono', monospace);
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+    white-space: nowrap;
+  }
+  .saffron-dl-btn-hint {
+    font-size: 0.75rem;
+    color: var(--dd-text-muted);
+    padding-left: 1.4rem;
+  }
+  .saffron-downloads-empty {
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px dashed var(--dd-border);
+    border-radius: var(--saffron-radius, 12px);
+    color: var(--dd-text-muted);
+  }
+  .saffron-downloads-kitchen-note {
+    margin-top: 2rem;
+    padding: 0.95rem 1.15rem;
+    border-radius: var(--saffron-radius-sm, 8px);
+    border: 1px solid var(--dd-border);
+    border-left: 3px solid var(--dd-accent);
+    background-color: var(--dd-surface);
+    color: var(--dd-text-muted);
+    font-size: 0.9rem;
+  }
+  .saffron-downloads-kitchen-note p {
+    margin: 0;
+  }
+  @media (max-width: 640px) {
+    .saffron-downloads-filter-label {
+      min-width: 100%;
+    }
+    .saffron-dl-actions {
+      grid-template-columns: 1fr;
     }
   }
 }
