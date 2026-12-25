@@ -27,13 +27,135 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.7.1"
+__version__ = "0.7.2"
 
 logger = logging.getLogger(__name__)
 
 THEME_DIR = Path(__file__).resolve().parent
 HTML_BUILDERS = frozenset({"html", "dirhtml", "singlehtml", "readthedocs"})
 _SKIP_SEARCH_STEMS = frozenset({"search", "genindex", "modindex", "py-modindex"})
+
+ALL_HEADER_TOOLS = ("timers", "plan", "mix", "remix", "kitchen")
+DEFAULT_HEADER_DIRECT_TOOLS = ("timers", "plan")
+DEFAULT_HEADER_MENU_TOOLS = ("mix", "remix", "kitchen")
+_HEADER_TOOL_ALIASES = {
+    "timer": "timers",
+    "timers": "timers",
+    "plan": "plan",
+    "meal-plan": "plan",
+    "meal_plan": "plan",
+    "mealplan": "plan",
+    "mix": "mix",
+    "mix-bowl": "mix",
+    "mix_bowl": "mix",
+    "nutrition": "mix",
+    "remix": "remix",
+    "create": "remix",
+    "import": "remix",
+    "kitchen": "kitchen",
+    "my-kitchen": "kitchen",
+    "my_kitchen": "kitchen",
+    "kitchen-connect": "kitchen",
+    "kitchen_connect": "kitchen",
+}
+
+
+def _parse_header_tool_list(raw: Any, *, warn: Any = None) -> list[str] | None:
+    """Normalize a list/tuple/comma-separated header tool setting into canonical IDs."""
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text or text.lower() in {"none", "off", "false"}:
+            return []
+        tokens: list[Any] = [part.strip() for part in text.split(",")]
+    elif isinstance(raw, (list, tuple, set)):
+        tokens = list(raw)
+    else:
+        if callable(warn):
+            warn(raw)
+        return []
+
+    seen: set[str] = set()
+    out: list[str] = []
+    for tok in tokens:
+        if tok is None:
+            continue
+        key = str(tok).strip().lower()
+        if not key or key in {"none", "off", "false"}:
+            continue
+        canon = _HEADER_TOOL_ALIASES.get(key)
+        if canon is None:
+            if callable(warn):
+                warn(tok)
+            continue
+        if canon not in seen:
+            seen.add(canon)
+            out.append(canon)
+    return out
+
+
+def resolve_header_tools(
+    config: Any,
+    context: dict[str, Any] | None = None,
+    *,
+    kitchen_connect: bool = False,
+    user_option_keys: set[str] | frozenset[str] | None = None,
+    warn: Any = None,
+) -> tuple[list[str], list[str], str]:
+    """Return ``(direct_tools, menu_tools, menu_label)`` honoring conf.py & theme options."""
+    theme_opts = getattr(config, "html_theme_options", None) or {}
+    ctx = context or {}
+    enabled = ALL_HEADER_TOOLS if kitchen_connect else tuple(t for t in ALL_HEADER_TOOLS if t != "kitchen")
+
+    def _warn_unknown(val: Any) -> None:
+        if callable(warn):
+            warn(val)
+        else:
+            logger.warning(
+                "[Doxtr HTML Saffron] Unknown header tool ID %r; expected one of %s.",
+                val,
+                ", ".join(ALL_HEADER_TOOLS),
+            )
+
+    direct_raw = getattr(config, "doxtr_theme_saffron_header_direct_tools", None)
+    if direct_raw is None and isinstance(theme_opts, dict) and "header_direct_tools" in theme_opts:
+        if user_option_keys is None or "header_direct_tools" in user_option_keys:
+            direct_raw = theme_opts.get("header_direct_tools")
+
+    menu_raw = getattr(config, "doxtr_theme_saffron_header_menu_tools", None)
+    if menu_raw is None and isinstance(theme_opts, dict) and "header_menu_tools" in theme_opts:
+        if user_option_keys is None or "header_menu_tools" in user_option_keys:
+            menu_raw = theme_opts.get("header_menu_tools")
+
+    parsed_direct = _parse_header_tool_list(direct_raw, warn=_warn_unknown)
+    parsed_menu = _parse_header_tool_list(menu_raw, warn=_warn_unknown)
+
+    if parsed_direct is None and parsed_menu is None:
+        direct_list = [t for t in DEFAULT_HEADER_DIRECT_TOOLS if t in enabled]
+        menu_list = [t for t in DEFAULT_HEADER_MENU_TOOLS if t in enabled]
+    elif parsed_direct is not None and parsed_menu is None:
+        direct_list = [t for t in parsed_direct if t in enabled]
+        direct_set = set(direct_list)
+        menu_list = [t for t in enabled if t not in direct_set]
+    elif parsed_direct is None and parsed_menu is not None:
+        menu_list = [t for t in parsed_menu if t in enabled]
+        menu_set = set(menu_list)
+        direct_list = [t for t in DEFAULT_HEADER_DIRECT_TOOLS if t in enabled and t not in menu_set]
+    else:
+        direct_list = [t for t in parsed_direct if t in enabled]
+        direct_set = set(direct_list)
+        menu_list = [t for t in parsed_menu if t in enabled and t not in direct_set]
+
+    label_raw = getattr(config, "doxtr_theme_saffron_header_tools_menu_label", "")
+    label = str(label_raw or "").strip()
+    if not label and isinstance(theme_opts, dict) and "header_tools_menu_label" in theme_opts:
+        if user_option_keys is None or "header_tools_menu_label" in user_option_keys:
+            label = str(theme_opts.get("header_tools_menu_label") or "").strip()
+    if not label:
+        label = str(ctx.get("theme_header_tools_menu_label") or "").strip() or "Tools"
+
+    return direct_list, menu_list, label
 
 register_layout(
     "html",
@@ -83,6 +205,7 @@ def _on_builder_inited(app: Any) -> None:
     if not getattr(app, "_doxtr_nav_js_added", False):
         app.add_js_file("doxtr-nav.js", priority=610)
         app._doxtr_nav_js_added = True
+    app.add_js_file("doxtr-saffron-header.js", priority=615)
     if not getattr(app, "_doxtr_lightbox_js_added", False):
         app.add_js_file("doxtr-lightbox.js", priority=640)
         app._doxtr_lightbox_js_added = True
@@ -165,6 +288,16 @@ def _inject_page_context(
         "saffron_kitchen_connect",
         bool(getattr(app.config, "doxtr_theme_saffron_kitchen_connect", False)),
     )
+    direct_tools, menu_tools, tools_menu_label = resolve_header_tools(
+        app.config,
+        context,
+        kitchen_connect=bool(context["saffron_kitchen_connect"]),
+        user_option_keys=user_option_keys,
+    )
+    context["saffron_header_direct_tools"] = direct_tools
+    context["saffron_header_menu_tools"] = menu_tools
+    context["saffron_header_tools_menu_label"] = tools_menu_label
+    context["saffron_drawer_tools"] = list(direct_tools) + [t for t in menu_tools if t not in direct_tools]
     context.setdefault(
         "saffron_public_base_url",
         str(getattr(app.config, "doxtr_theme_saffron_public_base_url", "") or "").strip().rstrip("/"),
@@ -267,6 +400,9 @@ def setup(app: Any) -> dict[str, Any]:
     add_config_value_if_missing(app, "doxtr_theme_saffron_contribute_dir", "source", "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_kitchen_connect", False, "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_public_base_url", "", "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_header_direct_tools", None, "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_header_menu_tools", None, "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_header_tools_menu_label", "", "html")
 
     app.add_html_theme("doxtr_saffron", str(THEME_DIR))
     app.add_html_theme("doxtr_html_layout_saffron", str(THEME_DIR))

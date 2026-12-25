@@ -1,0 +1,136 @@
+{%- set _default_drawer = ['timers', 'plan', 'mix', 'remix', 'kitchen'] if saffron_kitchen_connect else ['timers', 'plan', 'mix', 'remix'] -%}
+{%- set _drawer_tools = saffron_drawer_tools if saffron_drawer_tools is defined else _default_drawer -%}
+<dialog
+  class="doxtr-drawer"
+  id="doxtr-mobile-drawer"
+  closedby="any"
+  aria-labelledby="doxtr-drawer-title"
+>
+  <div class="doxtr-drawer-track">
+    <div class="doxtr-drawer-panel" data-doxtr-drawer-panel tabindex="-1">
+      <div class="doxtr-drawer-head">
+        <span class="doxtr-drawer-brand">
+          {%- if saffron_show_logo|default(true) and doxtr_logo_light_url %}
+          <img
+            class="doxtr-brand-logo"
+            src="{{ doxtr_logo_light_url|e }}"
+            alt=""
+            aria-hidden="true"
+            {%- if doxtr_logo_dark_url %}
+            data-doxtr-light-src="{{ doxtr_logo_light_url|e }}"
+            data-doxtr-dark-src="{{ doxtr_logo_dark_url|e }}"
+            {%- endif %}
+            {%- if doxtr_logo_auto_invert %}
+            data-doxtr-auto-invert="true"
+            {%- endif %}
+          />
+          {%- endif %}
+          <span class="doxtr-brand-text">
+            <span id="doxtr-drawer-title" class="doxtr-drawer-title">{{ (doxtr_header_title or theme_brand_name or shorttitle)|e }}</span>
+            {%- if theme_brand_subtitle %}
+            <span class="doxtr-brand-subtitle">{{ theme_brand_subtitle|e }}</span>
+            {%- endif %}
+          </span>
+        </span>
+        <button
+          type="button"
+          class="doxtr-icon-btn"
+          data-doxtr-close-drawer
+          aria-label="Close navigation menu"
+        >
+          <span aria-hidden="true">&#10005;</span>
+        </button>
+      </div>
+
+      {%- if _drawer_tools %}
+      <section class="saffron-drawer-section saffron-drawer-tools" aria-label="Kitchen tools">
+        <p class="saffron-drawer-heading">Kitchen Tools</p>
+        <div class="saffron-drawer-tools-grid">
+          {%- for tid in _drawer_tools %}
+          {%- if tid == 'timers' %}
+          <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-timer-tray-toggle]">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.4 1.6M7.5 2.5h5M10 2.5v2"/>
+            </svg>
+            <span>Timers</span>
+          </button>
+          {%- elif tid == 'plan' %}
+          <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-meal-plan]">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.8" y="4.2" width="14.4" height="13" rx="2"/><path d="M6.5 2.5v3.2M13.5 2.5v3.2M2.8 8.3h14.4"/>
+            </svg>
+            <span>Meal Plan</span>
+          </button>
+          {%- elif tid == 'mix' %}
+          <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-mix]">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 3.2v12.8M4.5 6.2h11M6.5 16.5h7"/>
+              <path d="M4.5 6.2 2.6 11a2.4 2.4 0 0 0 3.8 0L4.5 6.2Z"/>
+              <path d="M15.5 6.2 13.6 11a2.4 2.4 0 0 0 3.8 0l-1.9-4.8Z"/>
+            </svg>
+            <span>Mix Bowl</span>
+          </button>
+          {%- elif tid == 'remix' %}
+          <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-remix]">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.8 3.6 16.4 7.2 7.5 16.1l-4.2.8.8-4.2 8.7-9.1Z"/><path d="m11 5.4 3.6 3.6"/>
+            </svg>
+            <span>Remix / New</span>
+          </button>
+          {%- elif tid == 'kitchen' and saffron_kitchen_connect %}
+          <button type="button" class="saffron-drawer-tool-btn is-wide" data-saffron-drawer-proxy="[data-saffron-open-kitchen-connect]">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.4 10 3.5l7 5.9"/><path d="M5.2 8.2v8.3h9.6V8.2"/><path d="M8.5 16.5v-4.2h3v4.2"/>
+            </svg>
+            <span>My Kitchen &amp; Favorites</span>
+          </button>
+          {%- endif %}
+          {%- endfor %}
+        </div>
+      </section>
+      {%- endif %}
+
+      {%- if display_toc and toc and '<li' in toc %}
+      <details class="saffron-drawer-outline" open>
+        <summary>On this page</summary>
+        <nav class="doxtr-toc saffron-drawer-toc" aria-label="On this page outline">
+          {{ toc }}
+        </nav>
+      </details>
+      {%- endif %}
+
+      <div class="saffron-drawer-section">
+        <p class="saffron-drawer-heading">Recipes &amp; Categories</p>
+        <nav
+          class="doxtr-nav"
+          data-doxtr-sidebar-nav
+          data-nav-expand="{{ doxtr_navigation_expand|default('current')|e }}"
+          aria-label="Mobile recipe navigation"
+        >
+          {{ toctree(maxdepth=theme_navigation_depth|int, collapse=False, includehidden=True) }}
+        </nav>
+      </div>
+
+      {%- if doxtr_social_links %}
+      <section class="saffron-drawer-section saffron-drawer-social" aria-label="Project links">
+        <p class="saffron-drawer-heading">Links</p>
+        <div class="saffron-drawer-social-list">
+          {%- for item in doxtr_social_links %}
+          <a
+            class="saffron-drawer-social-link"
+            href="{{ item.url|e }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            {%- if item.title and item.title != item.name %} title="{{ item.title|e }}"{% endif -%}
+          >
+            <span class="doxtr-social-item-icon" aria-hidden="true">{{ item.icon_svg|safe }}</span>
+            <span>{{ item.name|e }}</span>
+          </a>
+          {%- endfor %}
+        </div>
+      </section>
+      {%- endif %}
+    </div>
+    <div class="doxtr-drawer-backdrop" data-doxtr-drawer-backdrop aria-hidden="true"></div>
+  </div>
+</dialog>

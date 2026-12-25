@@ -38,14 +38,91 @@
     border-top: 3px solid var(--dd-primary);
     border-bottom: 1px solid var(--dd-border);
     backdrop-filter: blur(8px);
-    z-index: 40;
+    z-index: 50;
+  }
+
+  .doxtr-saffron-header .doxtr-header-inner {
+    gap: 0.5rem;
+    padding-inline: clamp(0.5rem, 1.5vw, 1rem);
+  }
+
+  .doxtr-saffron-header .doxtr-header-start {
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 0.45rem;
+  }
+
+  .doxtr-saffron-header .doxtr-header-end {
+    gap: 0.36rem;
+    flex: 0 0 auto;
+  }
+
+  .doxtr-saffron-header .doxtr-menu-btn {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+  }
+
+  .doxtr-saffron-header .doxtr-icon-btn,
+  .doxtr-saffron-header .saffron-header-pill,
+  .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn,
+  .doxtr-saffron-header .doxtr-search-trigger {
+    min-height: 36px;
+    height: 36px;
+    line-height: 1;
+  }
+
+  @media (pointer: coarse) {
+    .doxtr-saffron-header .doxtr-icon-btn,
+    .doxtr-saffron-header .saffron-header-pill,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn,
+    .doxtr-saffron-header .doxtr-search-trigger {
+      min-height: 44px;
+      height: 44px;
+    }
+  }
+
+  .doxtr-saffron-header .doxtr-brand-link {
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .doxtr-saffron-header .doxtr-brand-logo {
+    height: 2.05rem;
+    max-height: 2.2rem;
+    width: auto;
+    max-width: 7.5rem;
+    flex: 0 0 auto;
+  }
+
+  .doxtr-brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.08;
   }
 
   .doxtr-saffron-header .doxtr-brand-name {
-    font-size: 1.35rem;
+    font-size: 1.24rem;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--dd-text);
+    max-width: clamp(7.5rem, 22vw, 15rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .doxtr-brand-subtitle {
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--dd-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 14rem;
   }
 
   .doxtr-top-links {
@@ -55,16 +132,20 @@
     align-items: center;
     gap: 0.25rem;
     position: relative;
-    margin-inline: 0.5rem;
+    margin-inline: 0.35rem;
     font-family: var(--dd-font-sans, 'Lato', sans-serif);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+  }
+
+  .doxtr-top-links.is-nav-tight .doxtr-top-nav-home {
+    display: none;
   }
 
   .doxtr-top-links-list {
     display: flex;
     flex: 0 1 auto;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.22rem;
     min-width: 0;
     overflow: hidden;
   }
@@ -74,13 +155,13 @@
     flex: 0 0 auto;
     white-space: nowrap;
     min-height: 36px;
-    padding: 0.35rem 0.72rem;
+    padding: 0.32rem 0.66rem;
     border: 1px solid transparent;
     border-radius: 999px;
     background-color: transparent;
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.28rem;
     color: var(--dd-text-muted);
     font: inherit;
     font-weight: 600;
@@ -106,10 +187,13 @@
   .doxtr-top-nav-more[hidden] { display: none; }
   .doxtr-top-nav-dropdown {
     position: absolute;
-    top: calc(100% + 0.35rem);
+    top: calc(100% + 0.4rem);
     right: 0;
-    z-index: 80;
-    min-width: 12rem;
+    z-index: 90;
+    min-width: 12.5rem;
+    max-width: min(16rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
     padding: 0.35rem;
     border: 1px solid var(--dd-border);
     border-radius: var(--saffron-radius-sm);
@@ -121,16 +205,44 @@
   }
   .doxtr-top-nav-dropdown[hidden] { display: none; }
   .doxtr-top-nav-dropdown a { border-radius: 6px; justify-content: flex-start; white-space: normal; }
+  .doxtr-top-nav-dropdown a.saffron-tight-home-clone {
+    border-bottom: 1px solid var(--dd-border);
+    border-radius: 6px 6px 0 0;
+    margin-bottom: 0.12rem;
+    padding-bottom: 0.45rem;
+  }
 
-  @media (min-width: 760px) {
+  @media (min-width: 780px) {
     .doxtr-top-links { display: flex; }
+  }
+  @media (min-width: 780px) and (max-width: 959px) {
+    .doxtr-top-links {
+      margin-inline: 0.2rem;
+      gap: 0.14rem;
+      font-size: 0.84rem;
+    }
+    .doxtr-top-links-list {
+      gap: 0.14rem;
+    }
+    .doxtr-top-links a,
+    .doxtr-top-nav-more-btn {
+      padding: 0.3rem 0.5rem;
+    }
+    .doxtr-saffron-header .doxtr-header-end,
+    .doxtr-saffron-header .saffron-header-direct-tools {
+      gap: 0.26rem;
+    }
+    .doxtr-saffron-header .saffron-tools-trigger {
+      padding-inline: 0.48rem;
+    }
   }
 
   /* Search trigger & modal */
   .doxtr-search-trigger {
     min-width: 8.5rem;
     min-height: 36px;
-    padding: 0.35rem 0.7rem;
+    height: 36px;
+    padding: 0.35rem 0.68rem;
     border: 1px solid var(--dd-border);
     border-radius: 999px;
     background-color: var(--dd-surface);
@@ -138,10 +250,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
+    gap: 0.48rem;
     cursor: pointer;
     font-family: var(--dd-font-sans, 'Lato', sans-serif);
-    font-size: 0.86rem;
+    font-size: 0.85rem;
+  }
+
+  .doxtr-search-icon {
+    flex: 0 0 auto;
+    display: block;
   }
 
   .doxtr-search-trigger:hover,
@@ -1570,11 +1687,11 @@
   .saffron-header-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.32rem;
     min-width: auto;
     width: auto;
     height: 36px;
-    padding: 0 0.65rem;
+    padding: 0 0.62rem;
     border-radius: 999px;
     border: 1px solid var(--dd-border);
     background-color: var(--dd-surface);
@@ -1584,11 +1701,263 @@
     font-weight: 700;
     cursor: pointer;
     position: relative;
+    white-space: nowrap;
   }
-  .saffron-header-pill:hover {
+  .saffron-header-icon {
+    flex: 0 0 auto;
+    display: block;
+  }
+  .saffron-header-pill:hover,
+  .saffron-tools-trigger[aria-expanded="true"] {
     border-color: var(--dd-primary);
     color: var(--dd-primary);
     background-color: var(--dd-surface-alt);
+  }
+  .saffron-tools-menu {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .saffron-tools-caret {
+    font-size: 0.68rem;
+    line-height: 1;
+    transition: transform 140ms ease;
+  }
+  .saffron-tools-trigger[aria-expanded="true"] .saffron-tools-caret {
+    transform: rotate(180deg);
+  }
+  .saffron-tools-dropdown {
+    position: absolute;
+    top: calc(100% + 0.42rem);
+    right: 0;
+    z-index: 90;
+    min-width: 14.8rem;
+    max-width: min(18.5rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    padding: 0.38rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm, 10px);
+    background-color: var(--dd-bg);
+    box-shadow: var(--saffron-shadow-hover);
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+  }
+  .saffron-tools-dropdown[hidden] { display: none; }
+  .saffron-header-direct-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    flex: 0 0 auto;
+  }
+  .saffron-header-direct-tools[hidden] { display: none; }
+  .saffron-header-direct-tools .saffron-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    min-width: auto;
+    width: auto;
+    height: 36px;
+    padding: 0 0.62rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    white-space: nowrap;
+  }
+  .saffron-header-direct-tools .saffron-tool-btn:hover,
+  .saffron-header-direct-tools .saffron-tool-btn:focus-visible {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-header-direct-tools .saffron-tool-btn.has-timers {
+    border-color: var(--dd-secondary);
+    color: var(--dd-secondary);
+  }
+  .saffron-header-direct-tools .saffron-tool-btn.has-finished,
+  .saffron-tools-trigger.has-finished {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-header-direct-tools .saffron-tool-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .saffron-header-direct-tools .saffron-tool-menu-body {
+    display: none;
+  }
+  .saffron-tools-menu[hidden] { display: none; }
+  .saffron-tools-dropdown .saffron-tool-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 0.48rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--dd-text);
+    text-align: left;
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    cursor: pointer;
+    position: relative;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .saffron-tools-dropdown .saffron-tool-btn:hover,
+  .saffron-tools-dropdown .saffron-tool-btn:focus-visible {
+    background-color: var(--dd-surface-alt);
+    color: var(--dd-primary);
+  }
+  .saffron-tools-dropdown .saffron-tool-btn.has-finished {
+    color: var(--dd-primary);
+  }
+  .saffron-tools-dropdown .saffron-tool-short-label {
+    display: none;
+  }
+  .saffron-tools-dropdown .saffron-tool-icon {
+    flex: 0 0 auto;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--dd-surface);
+    border: 1px solid var(--dd-border);
+    color: var(--dd-primary);
+  }
+  .saffron-tools-dropdown .saffron-tool-menu-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.22;
+  }
+  .saffron-tools-dropdown .saffron-tool-menu-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .saffron-tools-dropdown .saffron-tool-menu-desc {
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+    font-weight: 500;
+  }
+  .saffron-drawer-section {
+    padding-block: 0.7rem;
+    border-top: 1px solid var(--dd-border);
+  }
+  .saffron-drawer-section:first-of-type {
+    border-top: 0;
+    padding-top: 0.1rem;
+  }
+  .saffron-drawer-heading {
+    margin: 0 0 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dd-text-muted);
+  }
+  .saffron-drawer-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem;
+  }
+  .saffron-drawer-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    min-height: 40px;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--dd-border);
+    border-radius: 9px;
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .saffron-drawer-tool-btn:hover,
+  .saffron-drawer-tool-btn:focus-visible {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-drawer-tool-btn.is-wide {
+    grid-column: 1 / -1;
+  }
+  .saffron-drawer-outline {
+    margin-block: 0.55rem 0.2rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 9px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+  }
+  .saffron-drawer-outline > summary {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dd-text-muted);
+    font-weight: 700;
+  }
+  .saffron-drawer-toc {
+    margin-top: 0.4rem;
+    font-size: 0.86rem;
+  }
+  .saffron-drawer-social-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .saffron-drawer-social-link {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 38px;
+    padding: 0.38rem 0.55rem;
+    border-radius: 7px;
+    color: var(--dd-text);
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+  .saffron-drawer-social-link:hover,
+  .saffron-drawer-social-link:focus-visible {
+    background-color: var(--dd-surface-alt);
+    color: var(--dd-primary);
+  }
+  .saffron-sidebar-inline-toc {
+    display: none;
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--dd-border);
+  }
+  .saffron-sidebar-inline-heading {
+    margin: 0 0 0.35rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--dd-text-muted);
+  }
+  @media (min-width: 960px) and (max-width: 1199px) {
+    .saffron-sidebar-inline-toc {
+      display: block;
+    }
   }
   .saffron-header-pill.has-timers {
     border-color: var(--dd-secondary);
@@ -2352,45 +2721,6 @@
   }
 
   @media (max-width: 640px) {
-    .doxtr-saffron-header .doxtr-header-inner {
-      gap: 0.2rem;
-      padding-inline: 0.4rem;
-    }
-    .doxtr-saffron-header .doxtr-header-start,
-    .doxtr-saffron-header .doxtr-header-end {
-      gap: 0.18rem;
-      min-width: 0;
-    }
-    .doxtr-saffron-header .doxtr-brand-logo,
-    .doxtr-saffron-header .doxtr-social-menu,
-    .doxtr-saffron-header .doxtr-width-toggle,
-    .doxtr-saffron-header .doxtr-search-trigger-label,
-    .doxtr-saffron-header .doxtr-search-trigger .doxtr-kbd,
-    .doxtr-saffron-header .saffron-header-pill-label {
-      display: none;
-    }
-    .doxtr-saffron-header .saffron-header-pill {
-      min-width: 1.95rem;
-      height: 1.95rem;
-      padding: 0 0.28rem;
-      gap: 0.12rem;
-      justify-content: center;
-    }
-    .doxtr-saffron-header .doxtr-brand-name {
-      font-size: 0.88rem;
-      max-width: 5.4rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .doxtr-saffron-header .doxtr-search-trigger {
-      min-width: 1.95rem;
-      width: 1.95rem;
-      height: 1.95rem;
-      padding: 0;
-      gap: 0;
-      justify-content: center;
-    }
     .saffron-remix-form-grid {
       grid-template-columns: 1fr;
     }
@@ -2400,11 +2730,6 @@
     .saffron-remix-actions {
       position: static;
       box-shadow: none;
-    }
-    .doxtr-saffron-header .doxtr-search-trigger::before {
-      content: "⌕";
-      font-size: 1.05rem;
-      line-height: 1;
     }
     .saffron-timer-dock {
       right: 0.5rem;
@@ -2984,47 +3309,117 @@
       min-height: 2.65rem;
     }
   }
-  @media (max-width: 1360px) and (min-width: 641px) {
-    .doxtr-saffron-header .saffron-header-pill {
-      padding: 0 0.48rem;
-      font-size: 0.78rem;
-      gap: 0.22rem;
-    }
+  @media (max-width: 1279px) {
     .doxtr-saffron-header .doxtr-search-trigger {
-      padding-inline: 0.5rem;
+      min-width: 36px;
+      width: 36px;
+      padding: 0;
+      gap: 0;
+      justify-content: center;
     }
-    .doxtr-saffron-header .doxtr-search-trigger-label {
-      max-width: 6.2rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .doxtr-saffron-header .doxtr-search-trigger-label,
+    .doxtr-saffron-header .doxtr-search-trigger .doxtr-kbd {
+      display: none;
     }
   }
-  @media (max-width: 420px) {
+  @media (max-width: 1119px) {
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-short-label {
+      display: none;
+    }
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn {
+      min-width: 36px;
+      padding: 0 0.44rem;
+      justify-content: center;
+    }
+  }
+  @media (max-width: 639px) {
+    .doxtr-saffron-header .doxtr-header-inner {
+      gap: 0.28rem;
+      padding-inline: 0.48rem;
+    }
+    .doxtr-saffron-header .doxtr-header-start,
+    .doxtr-saffron-header .doxtr-header-end,
+    .doxtr-saffron-header .saffron-header-direct-tools {
+      gap: 0.24rem;
+    }
+    .doxtr-saffron-header .doxtr-social-menu,
+    .doxtr-saffron-header .doxtr-width-toggle {
+      display: none;
+    }
+    .doxtr-saffron-header .doxtr-brand-logo {
+      height: 1.65rem;
+      max-width: 5.5rem;
+    }
     .doxtr-saffron-header .doxtr-brand-name {
-      max-width: 4.5rem;
-      font-size: 0.82rem;
+      font-size: 1.02rem;
+      max-width: 8.8rem;
     }
-    .doxtr-saffron-header .saffron-header-pill,
+    .doxtr-saffron-header .doxtr-icon-btn,
+    .doxtr-saffron-header .saffron-tools-trigger,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn,
     .doxtr-saffron-header .doxtr-search-trigger {
-      position: relative;
-      min-width: 1.75rem;
-      width: 1.75rem;
-      height: 1.85rem;
-      padding: 0;
+      min-width: 34px;
+      padding: 0 0.38rem;
     }
-    .doxtr-saffron-header .saffron-header-pill .saffron-header-badge {
+    .doxtr-saffron-header .doxtr-search-trigger,
+    .doxtr-saffron-header .doxtr-theme-toggle,
+    .doxtr-saffron-header .doxtr-menu-btn,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn {
+      width: 36px;
+      padding: 0;
+      justify-content: center;
+    }
+    .doxtr-saffron-header .saffron-tools-trigger .saffron-header-badge,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn .saffron-header-badge {
       position: absolute;
       top: -4px;
       right: -4px;
-      min-width: 0.95rem;
-      height: 0.95rem;
-      padding: 0 0.2rem;
-      font-size: 0.6rem;
+      min-width: 1rem;
+      height: 1rem;
+      padding: 0 0.22rem;
+      font-size: 0.62rem;
       line-height: 1;
     }
-    .doxtr-saffron-header .doxtr-header-end {
-      gap: 0.22rem;
+  }
+  @media (max-width: 519px) {
+    .doxtr-saffron-header .doxtr-brand-subtitle,
+    .doxtr-saffron-header .saffron-tools-trigger-label {
+      display: none;
+    }
+    .doxtr-saffron-header .saffron-tools-trigger {
+      gap: 0.14rem;
+      padding-inline: 0.34rem;
+    }
+  }
+  @media (max-width: 390px) {
+    .doxtr-saffron-header .doxtr-header-inner {
+      gap: 0.2rem;
+      padding-inline: 0.36rem;
+    }
+    .doxtr-saffron-header .doxtr-brand-link {
+      gap: 0.3rem;
+    }
+    .doxtr-saffron-header .doxtr-brand-logo {
+      height: 1.5rem;
+    }
+    .doxtr-saffron-header .doxtr-brand-name {
+      font-size: 0.94rem;
+      max-width: 6.4rem;
+    }
+    .doxtr-saffron-header .doxtr-icon-btn,
+    .doxtr-saffron-header .saffron-tools-trigger,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn,
+    .doxtr-saffron-header .doxtr-search-trigger {
+      min-width: 32px;
+    }
+    .doxtr-saffron-header .doxtr-search-trigger,
+    .doxtr-saffron-header .doxtr-theme-toggle,
+    .doxtr-saffron-header .doxtr-menu-btn,
+    .doxtr-saffron-header .saffron-header-direct-tools .saffron-tool-btn {
+      width: 32px;
+    }
+    .doxtr-saffron-header .saffron-tools-trigger {
+      padding-inline: 0.28rem;
     }
   }
 }

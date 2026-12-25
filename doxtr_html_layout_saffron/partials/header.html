@@ -1,3 +1,137 @@
+{%- macro render_saffron_tool(tool_id, origin) -%}
+{%- set _is_menu = (origin == 'menu') -%}
+{%- if tool_id == 'timers' -%}
+<button
+  type="button"
+  class="saffron-tool-btn saffron-header-timer-btn"
+  data-saffron-tool-id="timers"
+  data-saffron-tool-origin="{{ origin }}"
+  {%- if _is_menu %} role="menuitem"{% endif %}
+  data-saffron-timer-tray-toggle
+  aria-controls="doxtr-timer-dock"
+  aria-label="Open kitchen timers"
+  title="Kitchen Timers (persists across recipes &amp; tabs)"
+>
+  <span class="saffron-tool-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10" cy="11" r="6.5"/>
+      <path d="M10 7.5V11l2.4 1.6M7.5 2.5h5M10 2.5v2"/>
+    </svg>
+  </span>
+  <span class="saffron-tool-short-label">Timers</span>
+  <span class="saffron-tool-menu-body">
+    <span class="saffron-tool-menu-title">Kitchen Timers</span>
+    <span class="saffron-tool-menu-desc">Persists across recipes</span>
+  </span>
+  <span class="saffron-header-badge" data-saffron-timer-badge hidden>0</span>
+</button>
+{%- elif tool_id == 'plan' -%}
+<button
+  type="button"
+  class="saffron-tool-btn saffron-header-plan-btn"
+  data-saffron-tool-id="plan"
+  data-saffron-tool-origin="{{ origin }}"
+  {%- if _is_menu %} role="menuitem"{% endif %}
+  data-saffron-open-meal-plan
+  aria-controls="doxtr-meal-plan-modal"
+  aria-label="Open weekly meal planner"
+  title="Weekly Meal Planner &amp; Nutrition Totals"
+>
+  <span class="saffron-tool-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.8" y="4.2" width="14.4" height="13" rx="2"/>
+      <path d="M6.5 2.5v3.2M13.5 2.5v3.2M2.8 8.3h14.4M6.8 11.8h2M11.2 11.8h2M6.8 14.6h2"/>
+    </svg>
+  </span>
+  <span class="saffron-tool-short-label">Plan</span>
+  <span class="saffron-tool-menu-body">
+    <span class="saffron-tool-menu-title">Weekly Meal Plan</span>
+    <span class="saffron-tool-menu-desc">Schedule meals &amp; totals</span>
+  </span>
+  <span class="saffron-header-badge" data-saffron-plan-badge hidden>0</span>
+</button>
+{%- elif tool_id == 'mix' -%}
+<button
+  type="button"
+  class="saffron-tool-btn saffron-header-mix-btn"
+  data-saffron-tool-id="mix"
+  data-saffron-tool-origin="{{ origin }}"
+  {%- if _is_menu %} role="menuitem"{% endif %}
+  data-saffron-open-mix
+  aria-controls="doxtr-mix-modal"
+  aria-label="Open Mix Bowl nutrition calculator"
+  title="Mix Bowl Nutrition Calculator"
+>
+  <span class="saffron-tool-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 3.2v12.8M4.5 6.2h11"/>
+      <path d="M4.5 6.2 2.6 11a2.4 2.4 0 0 0 3.8 0L4.5 6.2Z"/>
+      <path d="M15.5 6.2 13.6 11a2.4 2.4 0 0 0 3.8 0l-1.9-4.8Z"/>
+      <path d="M6.5 16.5h7"/>
+    </svg>
+  </span>
+  <span class="saffron-tool-short-label">Mix</span>
+  <span class="saffron-tool-menu-body">
+    <span class="saffron-tool-menu-title">Mix Bowl Calculator</span>
+    <span class="saffron-tool-menu-desc">Combined dish nutrition</span>
+  </span>
+  <span class="saffron-header-badge" data-saffron-mix-badge hidden>0</span>
+</button>
+{%- elif tool_id == 'remix' -%}
+<button
+  type="button"
+  class="saffron-tool-btn saffron-header-remix-btn"
+  data-saffron-tool-id="remix"
+  data-saffron-tool-origin="{{ origin }}"
+  {%- if _is_menu %} role="menuitem"{% endif %}
+  data-saffron-open-remix
+  aria-controls="doxtr-remix-modal"
+  aria-label="Create, import, or remix a recipe"
+  title="Remix, Import, or Create Recipe (.jsonld)"
+>
+  <span class="saffron-tool-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.8 3.6 16.4 7.2 7.5 16.1l-4.2.8.8-4.2 8.7-9.1Z"/>
+      <path d="m11 5.4 3.6 3.6"/>
+    </svg>
+  </span>
+  <span class="saffron-tool-short-label">Remix</span>
+  <span class="saffron-tool-menu-body">
+    <span class="saffron-tool-menu-title">Remix / Create Recipe</span>
+    <span class="saffron-tool-menu-desc">Draft or import .jsonld</span>
+  </span>
+</button>
+{%- elif tool_id == 'kitchen' and saffron_kitchen_connect -%}
+<button
+  type="button"
+  class="saffron-tool-btn saffron-header-kitchen-btn"
+  data-saffron-tool-id="kitchen"
+  data-saffron-tool-origin="{{ origin }}"
+  {%- if _is_menu %} role="menuitem"{% endif %}
+  data-saffron-open-kitchen-connect
+  aria-controls="doxtr-kitchen-connect-modal"
+  aria-label="My Kitchen settings and browser-saved recipes"
+  title="My Kitchen (Home Pi Bridge &amp; Local Favorites)"
+>
+  <span class="saffron-tool-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9.4 10 3.5l7 5.9"/>
+      <path d="M5.2 8.2v8.3h9.6V8.2"/>
+      <path d="M8.5 16.5v-4.2h3v4.2"/>
+    </svg>
+  </span>
+  <span class="saffron-tool-short-label">Kitchen</span>
+  <span class="saffron-tool-menu-body">
+    <span class="saffron-tool-menu-title">My Kitchen</span>
+    <span class="saffron-tool-menu-desc">Home server &amp; favorites</span>
+  </span>
+</button>
+{%- endif -%}
+{%- endmacro -%}
+{%- set _direct_tools = saffron_header_direct_tools if saffron_header_direct_tools is defined else ['timers', 'plan'] -%}
+{%- set _default_menu = ['mix', 'remix', 'kitchen'] if saffron_kitchen_connect else ['mix', 'remix'] -%}
+{%- set _menu_tools = saffron_header_menu_tools if saffron_header_menu_tools is defined else _default_menu -%}
+{%- set _tools_label = saffron_header_tools_menu_label|default('Tools') -%}
 <header class="doxtr-header doxtr-saffron-header">
   <div class="doxtr-header-inner">
     <div class="doxtr-header-start">
@@ -8,7 +142,11 @@
         aria-controls="doxtr-mobile-drawer"
         aria-label="Open navigation menu"
       >
-        <span aria-hidden="true">&#9776;</span>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <line x1="3" y1="5.5" x2="17" y2="5.5"/>
+          <line x1="3" y1="10" x2="17" y2="10"/>
+          <line x1="3" y1="14.5" x2="17" y2="14.5"/>
+        </svg>
       </button>
       {%- if theme_show_nav|tobool and theme_show_sidebar_toggles|default(true)|tobool %}
       <button
@@ -46,7 +184,12 @@
           {%- endif %}
         />
         {%- endif %}
-        <span class="doxtr-brand-name">{{ (doxtr_header_title or theme_brand_name or shorttitle)|e }}</span>
+        <span class="doxtr-brand-text">
+          <span class="doxtr-brand-name">{{ (doxtr_header_title or theme_brand_name or shorttitle)|e }}</span>
+          {%- if theme_brand_subtitle %}
+          <span class="doxtr-brand-subtitle">{{ theme_brand_subtitle|e }}</span>
+          {%- endif %}
+        </span>
       </a>
     </div>
 
@@ -96,66 +239,48 @@
     </nav>
 
     <div class="doxtr-header-end">
-      <button
-        type="button"
-        class="doxtr-icon-btn saffron-header-pill"
-        data-saffron-timer-tray-toggle
-        aria-controls="doxtr-timer-dock"
-        aria-label="Open kitchen timers"
-        title="Kitchen Timers (persists across recipes &amp; tabs)"
-      >
-        <span aria-hidden="true">&#9201;</span>
-        <span class="saffron-header-pill-label">Timers</span>
-        <span class="saffron-header-badge" data-saffron-timer-badge hidden>0</span>
-      </button>
-      <button
-        type="button"
-        class="doxtr-icon-btn saffron-header-pill saffron-header-plan-btn"
-        data-saffron-open-meal-plan
-        aria-controls="doxtr-meal-plan-modal"
-        aria-label="Open weekly meal planner"
-        title="Weekly Meal Planner &amp; Nutrition Totals"
-      >
-        <span aria-hidden="true">&#128197;</span>
-        <span class="saffron-header-pill-label">Plan</span>
-        <span class="saffron-header-badge" data-saffron-plan-badge hidden>0</span>
-      </button>
-      <button
-        type="button"
-        class="doxtr-icon-btn saffron-header-pill saffron-header-mix-btn"
-        data-saffron-open-mix
-        aria-controls="doxtr-mix-modal"
-        aria-label="Open Mix Bowl nutrition calculator"
-        title="Mix Bowl Nutrition Calculator"
-      >
-        <span aria-hidden="true">&#9878;</span>
-        <span class="saffron-header-pill-label">Mix</span>
-        <span class="saffron-header-badge" data-saffron-mix-badge hidden>0</span>
-      </button>
-      <button
-        type="button"
-        class="doxtr-icon-btn saffron-header-pill saffron-header-remix-btn"
-        data-saffron-open-remix
-        aria-controls="doxtr-remix-modal"
-        aria-label="Create, import, or remix a recipe"
-        title="Remix, Import, or Create Recipe (.jsonld)"
-      >
-        <span aria-hidden="true">&#9998;</span>
-        <span class="saffron-header-pill-label">Remix</span>
-      </button>
-      {%- if saffron_kitchen_connect %}
-      <button
-        type="button"
-        class="doxtr-icon-btn saffron-header-pill saffron-header-kitchen-btn"
-        data-saffron-open-kitchen-connect
-        aria-controls="doxtr-kitchen-connect-modal"
-        aria-label="My Kitchen settings and browser-saved recipes"
-        title="My Kitchen (Home Pi Bridge &amp; Local Favorites)"
-      >
-        <span aria-hidden="true">&#8962;</span>
-        <span class="saffron-header-pill-label">Kitchen</span>
-      </button>
+      <div class="saffron-header-direct-tools" data-saffron-direct-tools{% if not _direct_tools %} hidden{% endif %}>
+        {%- for tid in _direct_tools %}
+        {{ render_saffron_tool(tid, 'direct') }}
+        {%- endfor %}
+      </div>
+
+      {%- if _direct_tools or _menu_tools %}
+      <div class="saffron-tools-menu" data-saffron-tools-menu{% if not _menu_tools %} hidden{% endif %}>
+        <button
+          type="button"
+          class="doxtr-icon-btn saffron-header-pill saffron-tools-trigger"
+          data-saffron-tools-btn
+          aria-expanded="false"
+          aria-haspopup="menu"
+          aria-controls="doxtr-saffron-tools-dropdown"
+          aria-label="Open {{ _tools_label|e }} menu"
+          title="{{ _tools_label|e }}"
+        >
+          <svg class="saffron-header-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="6" height="6" rx="1.4"/>
+            <rect x="11" y="3" width="6" height="6" rx="1.4"/>
+            <rect x="3" y="11" width="6" height="6" rx="1.4"/>
+            <rect x="11" y="11" width="6" height="6" rx="1.4"/>
+          </svg>
+          <span class="saffron-header-pill-label saffron-tools-trigger-label">{{ _tools_label|e }}</span>
+          <span class="saffron-header-badge" data-saffron-tools-badge hidden>0</span>
+          <span class="saffron-tools-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div
+          id="doxtr-saffron-tools-dropdown"
+          class="saffron-tools-dropdown"
+          data-saffron-tools-dropdown
+          role="menu"
+          hidden
+        >
+          {%- for tid in _menu_tools %}
+          {{ render_saffron_tool(tid, 'menu') }}
+          {%- endfor %}
+        </div>
+      </div>
       {%- endif %}
+
       {%- if theme_show_search_button|tobool %}
       {%- set _search_key = theme_search_shortcut|default('/') %}
       <button
@@ -166,11 +291,17 @@
         aria-controls="doxtr-search-modal"
         aria-keyshortcuts="{{ _search_key|e }} Control+k"
         aria-label="Open recipe search"
+        title="Search recipes ({{ _search_key|e }})"
       >
+        <svg class="doxtr-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="5.5"/>
+          <line x1="13.2" y1="13.2" x2="17" y2="17"/>
+        </svg>
         <span class="doxtr-search-trigger-label">Search recipes...</span>
         <kbd class="doxtr-kbd">{{ _search_key|e }}</kbd>
       </button>
       {%- endif %}
+
       {%- if doxtr_social_links %}
       <div class="doxtr-social-menu" data-doxtr-social-menu>
         <button
@@ -214,6 +345,7 @@
         </div>
       </div>
       {%- endif %}
+
       {%- if theme_show_full_width_toggle|default(true)|tobool %}
       <button
         type="button"
@@ -231,6 +363,7 @@
         </svg>
       </button>
       {%- endif %}
+
       {%- if theme_color_scheme_toggle|tobool %}
       {%- set _theme_shortcut = theme_color_scheme_shortcut if theme_color_scheme_shortcut is defined else 't' %}
       <button
@@ -249,6 +382,7 @@
         <span data-doxtr-theme-icon aria-hidden="true">&#9680;</span>
       </button>
       {%- endif %}
+
       {%- if theme_show_toc|tobool and (doxtr_has_right_sidebar if doxtr_has_right_sidebar is defined else display_toc) and theme_show_sidebar_toggles|default(true)|tobool %}
       <button
         type="button"

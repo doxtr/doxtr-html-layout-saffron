@@ -733,3 +733,159 @@ console.log("JS_ALLERGENS_AND_PLANNER_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "JS_ALLERGENS_AND_PLANNER_OK" in proc.stdout
+
+
+def test_responsive_header_tools_drawer_and_split_inline_toc(tmp_path: Path) -> None:
+    """Header groups secondary tools under Tools menu, drawer proxies tools, left sidebar carries split TOC."""
+    from sphinx.application import Sphinx
+
+    src = tmp_path / "src_hdr"
+    (src / "bread").mkdir(parents=True)
+    (src / "conf.py").write_text(
+        'project = "HeaderTest"\n'
+        'html_title = "HeaderTest — Your Recipe Database"\n'
+        'html_short_title = "HeaderTest"\n'
+        'extensions = ["doxtr_theme_saffron"]\n'
+        'html_theme = "doxtr_saffron"\n'
+        'doxtr_theme_saffron_kitchen_connect = True\n'
+        'html_theme_options = {\n'
+        '    "repo_url": "https://github.com/openrecipe-eu/openrecipe.eu",\n'
+        '    "brand_subtitle": "Your Recipe Database",\n'
+        '    "navigation_layout": "split",\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text(
+        "Home\n====\n\n.. toctree::\n   :maxdepth: 2\n\n   bread/index\n",
+        encoding="utf-8",
+    )
+    (src / "bread" / "index.rst").write_text(
+        "Bread & Baking\n==============\n\n.. toctree::\n   :maxdepth: 1\n\n   boule\n",
+        encoding="utf-8",
+    )
+    (src / "bread" / "boule.rst").write_text(
+        "Country Boule\n=============\n\nMix flour and water.\n\nBaking\n------\n\nBake hot.\n\nCooling\n-------\n\nCool fully.\n",
+        encoding="utf-8",
+    )
+
+    out = tmp_path / "html_hdr"
+    Sphinx(src, src, out, tmp_path / "dt_hdr", buildername="html").build(force_all=True)
+
+    bread_html = (out / "bread" / "index.html").read_text(encoding="utf-8")
+    # Header structure: Tools dropdown + brand subtitle + header JS + single canonical triggers
+    assert "doxtr-saffron-header.js" in bread_html
+    assert "data-saffron-tools-menu" in bread_html
+    assert "data-saffron-tools-btn" in bread_html
+    assert "data-saffron-tools-dropdown" in bread_html
+    assert "data-saffron-tools-badge" in bread_html
+    import re
+
+    assert "Your Recipe Database" in bread_html
+    # Exactly one canonical header button per attribute (drawer proxies reference them inside [...])
+    for attr in (
+        "data-saffron-timer-tray-toggle",
+        "data-saffron-open-meal-plan",
+        "data-saffron-open-mix",
+        "data-saffron-open-remix",
+        "data-saffron-open-kitchen-connect",
+        "data-saffron-plan-badge",
+        "data-saffron-mix-badge",
+    ):
+        assert len(re.findall(rf'(?<!\[){re.escape(attr)}', bread_html)) == 1, attr
+
+    # Drawer includes tool proxies and project link
+    assert 'data-saffron-drawer-proxy="[data-saffron-timer-tray-toggle]"' in bread_html
+    assert 'data-saffron-drawer-proxy="[data-saffron-open-meal-plan]"' in bread_html
+    assert 'data-saffron-drawer-proxy="[data-saffron-open-kitchen-connect]"' in bread_html
+    assert "saffron-drawer-social" in bread_html
+
+    # Split-mode left sidebar includes inline active-chapter TOC for 960px-1199px tablets
+    assert "saffron-sidebar-inline-toc" in bread_html
+    assert "Country Boule" in bread_html
+
+    boule_html = (out / "bread" / "boule.html").read_text(encoding="utf-8")
+    assert "saffron-drawer-outline" in boule_html
+    assert "saffron-sidebar-inline-toc" in boule_html
+
+    hdr_js = out / "_static" / "doxtr-saffron-header.js"
+    assert hdr_js.is_file()
+    node_check = subprocess.run(
+        [
+            "node",
+            "-e",
+            f'const assert = require("assert"); const h = require({json.dumps(str(hdr_js))}); '
+            'assert.strictEqual(h.parseBadgeCount({hidden: true, textContent: "4"}), 0); '
+            'assert.strictEqual(h.parseBadgeCount({hidden: false, textContent: "3"}), 3); '
+            'assert.strictEqual(h.parseBadgeCount({hidden: false, textContent: "abc"}), 0); '
+            'assert.strictEqual(h.computeOverflowNeeded({innerScrollW: 375, innerClientW: 375, startRight: 180, endLeft: 190, menuVisible: true, menuW: 34, menuRight: 42, navVisible: false, navW: 0}), false); '
+            'assert.strictEqual(h.computeOverflowNeeded({innerScrollW: 410, innerClientW: 375, startRight: 180, endLeft: 190, menuVisible: true, menuW: 34, menuRight: 42, navVisible: false, navW: 0}), true); '
+            'assert.strictEqual(h.computeOverflowNeeded({innerScrollW: 375, innerClientW: 375, startRight: 180, endLeft: 40, menuVisible: true, menuW: 34, menuRight: 42, navVisible: false, navW: 0}), true); '
+            'assert.strictEqual(h.computeOverflowNeeded({innerScrollW: 834, innerClientW: 834, startRight: 200, endLeft: 500, menuVisible: true, menuW: 36, menuRight: 52, navVisible: true, navW: 120}), true); '
+            'console.log("HEADER_JS_OK");',
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "HEADER_JS_OK" in node_check.stdout
+
+    # Verify default direct vs menu split (timers & plan direct; mix, remix, kitchen in Tools menu)
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(bread_html, "html.parser")
+    direct_ids = [b["data-saffron-tool-id"] for b in soup.select("[data-saffron-direct-tools] [data-saffron-tool-id]")]
+    menu_ids = [b["data-saffron-tool-id"] for b in soup.select("[data-saffron-tools-dropdown] [data-saffron-tool-id]")]
+    assert direct_ids == ["timers", "plan"], direct_ids
+    assert menu_ids == ["mix", "remix", "kitchen"], menu_ids
+    assert soup.select_one(".saffron-tools-trigger-label").get_text(strip=True) == "Tools"
+    assert not soup.select_one("[data-saffron-tools-menu]").has_attr("hidden")
+
+
+def test_configurable_header_direct_and_menu_tools(tmp_path: Path) -> None:
+    """conf.py and html_theme_options configure direct vs menu header tools and menu label."""
+    from bs4 import BeautifulSoup
+    from sphinx.application import Sphinx
+
+    def build_with(name: str, conf_extra: str) -> BeautifulSoup:
+        src = tmp_path / f"src_{name}"
+        src.mkdir()
+        (src / "conf.py").write_text(
+            'project = "CfgTest"\n'
+            'extensions = ["doxtr_theme_saffron"]\n'
+            'html_theme = "doxtr_saffron"\n'
+            'doxtr_theme_saffron_kitchen_connect = True\n'
+            + conf_extra,
+            encoding="utf-8",
+        )
+        (src / "index.rst").write_text("Home\n====\n\nContent.\n", encoding="utf-8")
+        out = tmp_path / f"out_{name}"
+        Sphinx(src, src, out, tmp_path / f"dt_{name}", buildername="html").build(force_all=True)
+        return BeautifulSoup((out / "index.html").read_text(encoding="utf-8"), "html.parser")
+
+    # 1. Override direct only -> remaining enabled tools auto-populate menu
+    s1 = build_with("direct_only", 'doxtr_theme_saffron_header_direct_tools = ["timers", "mix"]\n')
+    assert [b["data-saffron-tool-id"] for b in s1.select("[data-saffron-direct-tools] [data-saffron-tool-id]")] == ["timers", "mix"]
+    assert [b["data-saffron-tool-id"] for b in s1.select("[data-saffron-tools-dropdown] [data-saffron-tool-id]")] == ["plan", "remix", "kitchen"]
+
+    # 2. All 5 direct via html_theme_options comma-string, menu='none' -> tools-menu starts hidden for dynamic overflow
+    s2 = build_with(
+        "all_direct",
+        'html_theme_options = {"header_direct_tools": "timers, plan, mix, remix, kitchen", "header_menu_tools": "none"}\n',
+    )
+    assert [b["data-saffron-tool-id"] for b in s2.select("[data-saffron-direct-tools] [data-saffron-tool-id]")] == [
+        "timers", "plan", "mix", "remix", "kitchen"
+    ]
+    assert s2.select("[data-saffron-tools-dropdown] [data-saffron-tool-id]") == []
+    assert s2.select_one("[data-saffron-tools-menu]").has_attr("hidden")
+
+    # 3. Empty direct, subset in menu, custom label -> drawer matches configured tools
+    s3 = build_with(
+        "menu_only",
+        'doxtr_theme_saffron_header_direct_tools = []\n'
+        'doxtr_theme_saffron_header_menu_tools = ["timers", "plan", "mix"]\n'
+        'doxtr_theme_saffron_header_tools_menu_label = "More Tools"\n',
+    )
+    assert s3.select("[data-saffron-direct-tools] [data-saffron-tool-id]") == []
+    assert [b["data-saffron-tool-id"] for b in s3.select("[data-saffron-tools-dropdown] [data-saffron-tool-id]")] == ["timers", "plan", "mix"]
+    assert s3.select_one(".saffron-tools-trigger-label").get_text(strip=True) == "More Tools"
+    assert len(s3.select("#doxtr-mobile-drawer [data-saffron-drawer-proxy]")) == 3

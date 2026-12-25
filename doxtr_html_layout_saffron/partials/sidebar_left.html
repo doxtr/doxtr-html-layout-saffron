@@ -1,0 +1,72 @@
+<aside id="doxtr-sidebar-left" class="doxtr-sidebar doxtr-sidebar-left" aria-label="Primary navigation">
+  <div class="doxtr-sidebar-inner">
+    <div class="doxtr-sidebar-head">
+      <span class="doxtr-sidebar-title">Navigation</span>
+      {%- if theme_show_sidebar_toggles|default(true)|tobool %}
+      <button
+        type="button"
+        class="doxtr-sidebar-fold-btn"
+        data-doxtr-toggle-left-sidebar
+        data-doxtr-sidebar-inner-fold
+        aria-controls="doxtr-sidebar-left"
+        aria-expanded="true"
+        aria-label="Hide navigation sidebar"
+        title="Fold navigation sidebar"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 3.5 5.5 8 10 12.5"/>
+        </svg>
+      </button>
+      {%- endif %}
+    </div>
+    {%- if theme_tagline %}
+    <p class="doxtr-tagline">{{ theme_tagline|e }}</p>
+    {%- endif %}
+    {%- set _nav_layout = doxtr_navigation_layout|default('tree') -%}
+    {%- set _is_split_toc = (_nav_layout == 'split') and (doxtr_split_toc_html|default('')|length > 0) -%}
+    <nav
+      class="doxtr-nav"
+      data-doxtr-sidebar-nav
+      data-nav-expand="{{ doxtr_navigation_expand|default('current')|e }}"
+      data-nav-layout="{{ _nav_layout|e }}"
+      aria-label="Documentation sections"
+    >
+      {%- if _nav_layout == 'split' %}
+      {{ toctree(maxdepth=1, collapse=True, includehidden=True, titles_only=True) }}
+      {%- else %}
+      {{ toctree(maxdepth=theme_navigation_depth|int, collapse=False, includehidden=True) }}
+      {%- endif %}
+    </nav>
+
+    {%- if _is_split_toc or (display_toc and toc and '<li' in toc) %}
+    <section class="saffron-sidebar-inline-toc" aria-label="{{ (doxtr_split_toc_title or 'On this page')|e }}">
+      {%- if _is_split_toc %}
+      <p class="saffron-sidebar-inline-heading">
+        {%- if doxtr_split_toc_href %}
+        <a class="doxtr-split-toc-title-link" href="{{ doxtr_split_toc_href|e }}">{{ (doxtr_split_toc_title or 'In this section')|e }}</a>
+        {%- else %}
+        {{ (doxtr_split_toc_title or 'In this section')|e }}
+        {%- endif %}
+      </p>
+      <nav
+        class="doxtr-nav doxtr-split-nav"
+        data-doxtr-sidebar-nav
+        data-nav-expand="{{ doxtr_navigation_expand|default('current')|e }}"
+        data-nav-layout="split-right"
+        {%- if doxtr_split_toc_is_root_current %} data-nav-root-current="true"{% endif %}
+        aria-label="Active chapter sections"
+      >
+        {{ doxtr_split_toc_html|safe }}
+      </nav>
+      {%- else %}
+      <p class="saffron-sidebar-inline-heading">On this page</p>
+      <nav class="doxtr-toc" aria-label="Inline table of contents">
+        {{ toc }}
+      </nav>
+      {%- endif %}
+    </section>
+    {%- endif %}
+
+    {% include "partials/sidebar_left_extra.html" %}
+  </div>
+</aside>
