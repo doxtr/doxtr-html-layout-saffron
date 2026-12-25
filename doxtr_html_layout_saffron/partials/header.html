@@ -148,7 +148,7 @@
           <line x1="3" y1="14.5" x2="17" y2="14.5"/>
         </svg>
       </button>
-      {%- if theme_show_nav|tobool and theme_show_sidebar_toggles|default(true)|tobool %}
+      {%- if theme_show_nav|tobool and theme_show_sidebar_toggles|default(true)|tobool and not saffron_full_bleed_page|default(false) %}
       <button
         type="button"
         class="doxtr-icon-btn doxtr-sidebar-toggle doxtr-sidebar-toggle-left"
@@ -277,6 +277,23 @@
           {%- for tid in _menu_tools %}
           {{ render_saffron_tool(tid, 'menu') }}
           {%- endfor %}
+          <a
+            class="saffron-tool-btn saffron-tools-board-link"
+            role="menuitem"
+            href="{{ pathto('meal-plan')|e }}"
+            data-saffron-plan-board-link
+          >
+            <span class="saffron-tool-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.5" y="3.5" width="15" height="11" rx="1.8"/>
+                <path d="M6.5 17h7M10 14.5V17M5.5 7.5h9M5.5 10.5h6"/>
+              </svg>
+            </span>
+            <span class="saffron-tool-menu-body">
+              <span class="saffron-tool-menu-title">Menu Board</span>
+              <span class="saffron-tool-menu-desc">Full-page &amp; display overview</span>
+            </span>
+          </a>
         </div>
       </div>
       {%- endif %}

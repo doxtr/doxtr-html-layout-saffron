@@ -17,6 +17,7 @@
 
   var LS_EXCLUSIONS_KEY = "doxtr.saffron.dietaryExclusions.v1";
   var LS_MEAL_PLAN_KEY = "doxtr.saffron.mealPlan.v1";
+  var LS_BOARD_PREFS_KEY = "doxtr.saffron.boardPrefs.v1";
   var IDB_NAME = "doxtr_saffron_kitchen";
   var IDB_STORE = "prefs";
 
@@ -43,6 +44,12 @@
     { key: "dinner", label: "Dinner" },
     { key: "snack", label: "Snack" }
   ];
+
+  var MEAL_SLOT_RANK = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 };
+  function getMealSlotRank(slot) {
+    var key = String(slot || "").toLowerCase().trim();
+    return Object.prototype.hasOwnProperty.call(MEAL_SLOT_RANK, key) ? MEAL_SLOT_RANK[key] : 9;
+  }
 
   var NUTRIENT_ORDER = [
     { key: "calories", label: "Calories", unit: "kcal" },
@@ -288,6 +295,160 @@
     return days[d.getUTCDay()] + ", " + months[d.getUTCMonth()] + " " + d.getUTCDate();
   }
 
+  function formatLongDate(iso) {
+    var d = parseIsoDate(iso);
+    var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    return days[d.getUTCDay()] + ", " + months[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+  }
+
+  function parseBoolFlag(raw) {
+    if (raw === null || raw === undefined || raw === "") return null;
+    var s = String(raw).trim().toLowerCase();
+    if (s === "1" || s === "true" || s === "yes" || s === "on") return true;
+    if (s === "0" || s === "false" || s === "no" || s === "off") return false;
+    return null;
+  }
+
+  function parseBoardParams(searchStr, todayIsoStr) {
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(String(todayIsoStr || "")) ? String(todayIsoStr).slice(0, 10) : todayIso();
+    var raw = String(searchStr || "").replace(/^\?/, "");
+    var params = {};
+    if (raw) {
+      raw.split("&").forEach(function (pair) {
+        if (!pair) return;
+        var eq = pair.indexOf("=");
+        var k = decodeURIComponent((eq === -1 ? pair : pair.slice(0, eq)).replace(/\+/g, " "));
+        var v = eq === -1 ? "" : decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, " "));
+        params[k] = v;
+      });
+    }
+    var viewRaw = String(params.view || "").trim().toLowerCase();
+    var mode = (viewRaw === "today" || viewRaw === "day") ? "today" : "week";
+    var dateParam = /^\d{4}-\d{2}-\d{2}$/.test(String(params.date || "").trim()) ? String(params.date).trim() : today;
+    var weekParam = /^\d{4}-\d{2}-\d{2}$/.test(String(params.week || "").trim())
+      ? getWeekStartIso(String(params.week).trim())
+      : getWeekStartIso(mode === "today" ? dateParam : today);
+    var dispFlag = parseBoolFlag(params.display);
+    if (dispFlag === null) dispFlag = parseBoolFlag(params.kiosk);
+    var hideEmptyFlag = parseBoolFlag(params.hide_empty);
+    var themeRaw = String(params.theme || "").trim().toLowerCase();
+    var theme = (themeRaw === "dark" || themeRaw === "light") ? themeRaw : "";
+    var title = String(params.title || "").trim().slice(0, 80);
+    return {
+      mode: mode,
+      date: dateParam,
+      week: weekParam,
+      display: Boolean(dispFlag),
+      hideEmpty: hideEmptyFlag === null ? null : hideEmptyFlag,
+      showNutrition: parseBoolFlag(params.nutrition),
+      showAllergens: parseBoolFlag(params.allergens),
+      showPhotos: parseBoolFlag(params.photos),
+      title: title,
+      theme: theme
+    };
+  }
+
+  function buildBoardUrl(basePath, state, todayIsoStr) {
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(String(todayIsoStr || "")) ? String(todayIsoStr).slice(0, 10) : todayIso();
+    var thisWeek = getWeekStartIso(today);
+    var st = state || {};
+    var parts = [];
+    function push(k, v) {
+      parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(v)));
+    }
+    if (st.mode === "today") {
+      push("view", "today");
+      if (st.date && st.date !== today) push("date", st.date);
+    } else if (st.week && getWeekStartIso(st.week) !== thisWeek) {
+      push("week", getWeekStartIso(st.week));
+    }
+    if (st.display) push("display", "1");
+    if (st.hideEmpty) push("hide_empty", "1");
+    if (st.showNutrition === false) push("nutrition", "0");
+    if (st.showAllergens === false) push("allergens", "0");
+    if (st.showPhotos === false) push("photos", "0");
+    if (st.title) push("title", st.title);
+    if (st.theme === "dark" || st.theme === "light") push("theme", st.theme);
+    var path = String(basePath || "");
+    return parts.length ? path + "?" + parts.join("&") : path;
+  }
+
+  function computeBoardViewModel(plan, recipesById, state, todayIsoStr) {
+    var today = /^\d{4}-\d{2}-\d{2}$/.test(String(todayIsoStr || "")) ? String(todayIsoStr).slice(0, 10) : todayIso();
+    var thisWeek = getWeekStartIso(today);
+    var st = state || {};
+    var mode = st.mode === "today" ? "today" : "week";
+    var activeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(st.date || "")) ? String(st.date) : today;
+    var activeWeek = mode === "today"
+      ? getWeekStartIso(activeDate)
+      : (/^\d{4}-\d{2}-\d{2}$/.test(String(st.week || "")) ? getWeekStartIso(String(st.week)) : thisWeek);
+
+    var relativeKind = "custom";
+    if (mode === "today") {
+      if (activeDate === today) relativeKind = "today";
+    } else if (activeWeek === thisWeek) {
+      relativeKind = "this";
+    } else if (activeWeek === shiftIsoDate(thisWeek, 7)) {
+      relativeKind = "next";
+    } else if (activeWeek === shiftIsoDate(thisWeek, -7)) {
+      relativeKind = "prev";
+    }
+
+    var safePlan = sanitizeMealPlan(plan);
+    var stats = computeWeekNutrition(safePlan.entries, recipesById, activeWeek);
+    var todayDay = stats.days[activeDate] || {
+      date: activeDate,
+      entries: [],
+      totals: emptyTotals(),
+      hasNutrition: false
+    };
+
+    var allDays = stats.dates.map(function (d) { return stats.days[d]; });
+    var visibleDays = mode === "today"
+      ? [todayDay]
+      : (st.hideEmpty ? allDays.filter(function (day) { return day.entries.length > 0; }) : allDays);
+
+    var totalVisibleMeals = 0;
+    var allergenSeen = {};
+    var presentAllergens = [];
+    visibleDays.forEach(function (day) {
+      totalVisibleMeals += day.entries.length;
+      day.entries.forEach(function (entry) {
+        var rec = entry.recipe;
+        var list = (rec && Array.isArray(rec.allergens)) ? rec.allergens : [];
+        list.forEach(function (rawA) {
+          var key = foldText(rawA);
+          if (key && !allergenSeen[key]) {
+            allergenSeen[key] = true;
+            presentAllergens.push({ key: key, label: ALLERGEN_LABEL_MAP[key] || String(rawA) });
+          }
+        });
+      });
+    });
+    presentAllergens.sort(function (a, b) { return a.label.localeCompare(b.label); });
+
+    var periodLabel = mode === "today"
+      ? formatLongDate(activeDate) + (activeDate === today ? " · Today" : "")
+      : formatWeekLabel(activeWeek);
+
+    return {
+      mode: mode,
+      todayIso: today,
+      thisWeek: thisWeek,
+      activeDate: activeDate,
+      activeWeek: activeWeek,
+      relativeKind: relativeKind,
+      periodLabel: periodLabel,
+      dailyKcalTarget: safePlan.dailyKcalTarget,
+      stats: stats,
+      todayDay: todayDay,
+      visibleDays: visibleDays,
+      totalVisibleMeals: totalVisibleMeals,
+      presentAllergens: presentAllergens
+    };
+  }
+
   function formatWeekLabel(weekStartIso) {
     var dates = getWeekDates(weekStartIso);
     var a = parseIsoDate(dates[0]);
@@ -456,7 +617,6 @@
       days[d] = { date: d, entries: [], totals: emptyTotals(), hasNutrition: false };
     });
 
-    var slotRank = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 };
     var totalMeals = 0;
     var mealsWithNutrition = 0;
     var mealsMissingNutrition = 0;
@@ -501,7 +661,7 @@
     var maxDayCalories = 0;
     dates.forEach(function (d) {
       days[d].entries.sort(function (a, b) {
-        return (slotRank[a.slot] || 9) - (slotRank[b.slot] || 9);
+        return getMealSlotRank(a.slot) - getMealSlotRank(b.slot);
       });
       if (days[d].entries.length > 0) plannedDaysCount += 1;
       if (days[d].totals.calories > maxDayCalories) maxDayCalories = days[d].totals.calories;
@@ -557,9 +717,17 @@
     dates.forEach(function (d) { dateSet[d] = true; });
     var lines = ["Meal Plan Shopping List (" + formatWeekLabel(weekStartIso) + ")", ""];
     var grouped = [];
+    var weekEntries = [];
     (entries || []).forEach(function (raw) {
       var e = sanitizeEntry(raw);
       if (!e || !dateSet[e.date]) return;
+      weekEntries.push(e);
+    });
+    weekEntries.sort(function (a, b) {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return getMealSlotRank(a.slot) - getMealSlotRank(b.slot);
+    });
+    weekEntries.forEach(function (e) {
       var rec = recipesById ? recipesById[e.recipeId] : null;
       if (!rec) return;
       var baseServ = Number(rec.base_servings || 1) || 1;
@@ -714,7 +882,14 @@
     var noteInput = dialog ? dialog.querySelector("[data-saffron-plan-note]") : null;
     var addForm = dialog ? dialog.querySelector("[data-saffron-plan-add-form]") : null;
     var statusEl = dialog ? dialog.querySelector("[data-saffron-plan-status]") : null;
+    var modalBoardLink = dialog ? dialog.querySelector("[data-saffron-plan-board-link]") : null;
+    var modalBoardBaseHref = modalBoardLink ? (modalBoardLink.getAttribute("href") || "").split("?")[0] : "";
     var badgeEl = document.querySelector("[data-saffron-plan-badge]");
+
+    function syncModalBoardLink() {
+      if (!modalBoardLink || !modalBoardBaseHref) return;
+      modalBoardLink.setAttribute("href", buildBoardUrl(modalBoardBaseHref, { mode: "week", week: activeWeek }));
+    }
 
     function setStatus(msg) {
       if (statusEl) statusEl.textContent = msg || "";
@@ -912,6 +1087,7 @@
 
     function render() {
       updateBadge();
+      syncModalBoardLink();
       if (!dialog) return;
       var info = getRecipesIndexMap();
       var stats = computeWeekNutrition(plan.entries, info.map, activeWeek);
@@ -1376,20 +1552,569 @@
     updateBadge();
   }
 
+  function loadBoardPrefs() {
+    var defaults = { hideEmpty: false, showNutrition: true, showAllergens: true, showPhotos: true };
+    if (typeof localStorage === "undefined") return defaults;
+    try {
+      var raw = localStorage.getItem(LS_BOARD_PREFS_KEY);
+      if (!raw) return defaults;
+      var parsed = JSON.parse(raw);
+      return {
+        hideEmpty: Boolean(parsed.hideEmpty),
+        showNutrition: parsed.showNutrition !== false,
+        showAllergens: parsed.showAllergens !== false,
+        showPhotos: parsed.showPhotos !== false
+      };
+    } catch (_err) {
+      return defaults;
+    }
+  }
+
+  function saveBoardPrefs(prefs) {
+    if (typeof localStorage === "undefined") return;
+    try {
+      localStorage.setItem(LS_BOARD_PREFS_KEY, JSON.stringify({
+        hideEmpty: Boolean(prefs.hideEmpty),
+        showNutrition: prefs.showNutrition !== false,
+        showAllergens: prefs.showAllergens !== false,
+        showPhotos: prefs.showPhotos !== false
+      }));
+    } catch (_err) {}
+  }
+
+  function initMealPlanBoardUi() {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    var board = document.querySelector("[data-saffron-plan-board]");
+    if (!board || board.dataset.saffronBoardBound === "true") return;
+    board.dataset.saffronBoardBound = "true";
+
+    var savedPrefs = loadBoardPrefs();
+    var lastToday = todayIso();
+    var parsed = parseBoardParams(window.location.search, lastToday);
+    var state = {
+      mode: parsed.mode,
+      date: parsed.date,
+      week: parsed.week,
+      display: parsed.display,
+      hideEmpty: parsed.hideEmpty !== null ? parsed.hideEmpty : savedPrefs.hideEmpty,
+      showNutrition: parsed.showNutrition !== null ? parsed.showNutrition : savedPrefs.showNutrition,
+      showAllergens: parsed.showAllergens !== null ? parsed.showAllergens : savedPrefs.showAllergens,
+      showPhotos: parsed.showPhotos !== null ? parsed.showPhotos : savedPrefs.showPhotos,
+      title: parsed.title,
+      theme: parsed.theme
+    };
+    var relativeLock = (state.mode === "today" && state.date === lastToday)
+      ? "today"
+      : ((state.mode === "week" && state.week === getWeekStartIso(lastToday)) ? "this" : "custom");
+
+    if (state.theme === "dark" || state.theme === "light") {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.documentElement.dataset.colorScheme = state.theme;
+      document.querySelectorAll("img[data-doxtr-dark-src]").forEach(function (img) {
+        var tgt = state.theme === "dark" ? img.getAttribute("data-doxtr-dark-src") : img.getAttribute("data-doxtr-light-src");
+        if (tgt && img.getAttribute("src") !== tgt) img.setAttribute("src", tgt);
+      });
+    }
+
+    var headingEl = board.querySelector("[data-saffron-board-heading]");
+    var periodEl = board.querySelector("[data-saffron-board-period]");
+    var rangeEl = board.querySelector("[data-saffron-board-range]");
+    var mastTitleEl = board.querySelector("[data-saffron-board-masthead-title]");
+    var mastSubEl = board.querySelector("[data-saffron-board-masthead-sub]");
+    var clockEl = board.querySelector("[data-saffron-board-clock]");
+    var nutrWrap = board.querySelector("[data-saffron-board-nutrition]");
+    var nutrCardsEl = board.querySelector("[data-saffron-board-nutr-cards]");
+    var nutrMacrosEl = board.querySelector("[data-saffron-board-nutr-macros]");
+    var nutrNoteEl = board.querySelector("[data-saffron-board-nutr-note]");
+    var contentEl = board.querySelector("[data-saffron-board-content]");
+    var allergenFooter = board.querySelector("[data-saffron-board-allergen-footer]");
+    var displayToggleBtn = board.querySelector("[data-saffron-board-display-toggle]");
+    var displayExitBtn = board.querySelector("[data-saffron-board-display-exit]");
+    var fullscreenBtn = board.querySelector("[data-saffron-board-fullscreen]");
+    var printBtn = board.querySelector("[data-saffron-board-print]");
+
+    var plan = loadMealPlan();
+
+    function rootPrefix() {
+      var rootAttr = (document.body && document.body.getAttribute("data-saffron-root")) || "";
+      return rootAttr && rootAttr !== "." ? rootAttr.replace(/\/?$/, "/") : "";
+    }
+
+    function syncUrl() {
+      if (!window.history || typeof window.history.replaceState !== "function") return;
+      try {
+        var nextUrl = buildBoardUrl(window.location.pathname, state, todayIso());
+        window.history.replaceState(null, "", nextUrl);
+      } catch (_err) {}
+    }
+
+    function updateClock() {
+      if (!clockEl) return;
+      var now = new Date();
+      try {
+        var timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        var dateStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+        clockEl.textContent = dateStr + " · " + timeStr;
+      } catch (_err) {
+        clockEl.textContent = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+      }
+    }
+
+    function applyDisplayMode() {
+      if (state.display) {
+        document.documentElement.setAttribute("data-saffron-display-mode", "true");
+      } else {
+        document.documentElement.removeAttribute("data-saffron-display-mode");
+      }
+      if (displayToggleBtn) {
+        displayToggleBtn.setAttribute("aria-pressed", String(Boolean(state.display)));
+      }
+    }
+
+    function syncOptionControls() {
+      board.querySelectorAll("[data-saffron-board-opt]").forEach(function (chk) {
+        var key = chk.getAttribute("data-saffron-board-opt");
+        if (key && Object.prototype.hasOwnProperty.call(state, key)) {
+          chk.checked = Boolean(state[key]);
+        }
+      });
+    }
+
+    function makeEl(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined && text !== null) el.textContent = String(text);
+      return el;
+    }
+
+    function renderEntryChips(entry, showAllergens) {
+      var rec = entry.recipe || {};
+      var row = makeEl("div", "saffron-board-chips");
+      var diets = Array.isArray(rec.diets) ? rec.diets : [];
+      diets.forEach(function (d) {
+        row.appendChild(makeEl("span", "saffron-board-chip is-diet", d));
+      });
+      if (showAllergens && Array.isArray(rec.allergens) && rec.allergens.length) {
+        rec.allergens.forEach(function (a) {
+          var key = foldText(a);
+          row.appendChild(makeEl("span", "saffron-board-chip is-allergen", ALLERGEN_LABEL_MAP[key] || a));
+        });
+      }
+      return row.childNodes.length ? row : null;
+    }
+
+    function renderNutritionStrip(vm) {
+      if (!nutrWrap) return;
+      if (!state.showNutrition || vm.totalVisibleMeals === 0) {
+        nutrWrap.hidden = true;
+        return;
+      }
+      nutrWrap.hidden = false;
+      var totals = vm.mode === "today" ? vm.todayDay.totals : vm.stats.weekTotals;
+      var pKcal = (totals.proteinContent || 0) * 4;
+      var cKcal = (totals.carbohydrateContent || 0) * 4;
+      var fKcal = (totals.fatContent || 0) * 9;
+      var mSum = pKcal + cKcal + fKcal;
+      var macroPct = mSum > 0
+        ? {
+            protein: Math.round((pKcal / mSum) * 100),
+            carbs: Math.round((cKcal / mSum) * 100),
+            fat: Math.max(0, 100 - Math.round((pKcal / mSum) * 100) - Math.round((cKcal / mSum) * 100))
+          }
+        : { protein: 0, carbs: 0, fat: 0 };
+
+      if (nutrCardsEl) {
+        nutrCardsEl.innerHTML = "";
+        NUTRIENT_ORDER.slice(0, 4).forEach(function (n) {
+          var card = makeEl("div", "saffron-plan-metric");
+          card.appendChild(makeEl("div", "saffron-plan-metric-label", vm.mode === "today" ? ("Day " + n.label) : ("Week " + n.label)));
+          card.appendChild(makeEl("div", "saffron-plan-metric-val", formatMetric(totals[n.key] || 0, n.unit)));
+          if (vm.mode === "week") {
+            var sub = vm.stats.plannedDaysCount > 0 && vm.stats.plannedDaysCount < 7
+              ? formatMetric(vm.stats.dailyAvgPlanned[n.key], n.unit) + "/planned day"
+              : formatMetric(vm.stats.dailyAvg7[n.key], n.unit) + "/day avg";
+            card.appendChild(makeEl("div", "saffron-plan-metric-sub", sub));
+          }
+          nutrCardsEl.appendChild(card);
+        });
+      }
+      if (nutrMacrosEl) {
+        nutrMacrosEl.innerHTML = "";
+        if (mSum > 0) {
+          var track = makeEl("div", "saffron-plan-macro-track");
+          var legend = makeEl("div", "saffron-plan-macro-legend");
+          [
+            { cls: "is-protein", pct: macroPct.protein, lbl: "Protein " + macroPct.protein + "%" },
+            { cls: "is-carbs", pct: macroPct.carbs, lbl: "Carbs " + macroPct.carbs + "%" },
+            { cls: "is-fat", pct: macroPct.fat, lbl: "Fat " + macroPct.fat + "%" }
+          ].forEach(function (s) {
+            if (s.pct > 0) {
+              var seg = makeEl("span", "saffron-plan-macro-seg " + s.cls);
+              seg.style.width = s.pct + "%";
+              track.appendChild(seg);
+            }
+            legend.appendChild(makeEl("span", "saffron-plan-macro-item " + s.cls, s.lbl));
+          });
+          nutrMacrosEl.appendChild(track);
+          nutrMacrosEl.appendChild(legend);
+        }
+      }
+      if (nutrNoteEl) {
+        nutrNoteEl.textContent = vm.mode === "today"
+          ? (vm.todayDay.entries.length + " dish(es) scheduled · Target " + vm.dailyKcalTarget + " kcal/day")
+          : (vm.stats.totalMeals + " meal(s) across " + vm.stats.plannedDaysCount + " day(s) · Target " + vm.dailyKcalTarget + " kcal/day");
+      }
+    }
+
+    function renderBoard() {
+      var info = getRecipesIndexMap();
+      var vm = computeBoardViewModel(plan, info.map, state, todayIso());
+      var prefix = rootPrefix();
+
+      applyDisplayMode();
+      syncOptionControls();
+      board.classList.toggle("is-today-mode", vm.mode === "today");
+      board.classList.toggle("is-hide-photos", !state.showPhotos);
+      board.classList.toggle("is-hide-allergens", !state.showAllergens);
+      board.classList.toggle("is-hide-nutrition", !state.showNutrition);
+
+      var baseTitle = state.title || (vm.mode === "today" ? "Today's Menu" : "Weekly Meal Plan");
+      if (headingEl) headingEl.textContent = baseTitle;
+      if (periodEl) periodEl.textContent = vm.periodLabel;
+      if (rangeEl) rangeEl.textContent = vm.mode === "today" ? formatShortDate(vm.activeDate) : formatWeekLabel(vm.activeWeek);
+      if (mastTitleEl) mastTitleEl.textContent = state.title || (vm.mode === "today" ? "Today's Menu" : "Menu of the Week");
+      if (mastSubEl) mastSubEl.textContent = vm.periodLabel;
+      updateClock();
+
+      board.querySelectorAll(".saffron-board-tab[data-saffron-board-jump]").forEach(function (btn) {
+        var key = btn.getAttribute("data-saffron-board-jump");
+        var active = key === vm.relativeKind;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+
+      renderNutritionStrip(vm);
+
+      if (contentEl) {
+        contentEl.innerHTML = "";
+        if (vm.totalVisibleMeals === 0) {
+          var empty = makeEl("div", "saffron-board-empty");
+          empty.appendChild(makeEl("h2", "saffron-board-empty-title",
+            vm.mode === "today" ? "No meals scheduled for this day" : "No meals scheduled for this week"));
+          empty.appendChild(makeEl("p", "saffron-board-empty-sub",
+            "Add recipes in the Meal Planner to populate this overview and cantina menu board."));
+          var openBtn = makeEl("button", "saffron-remix-primary-btn", "Open Meal Planner");
+          openBtn.type = "button";
+          openBtn.setAttribute("data-saffron-open-meal-plan", "");
+          empty.appendChild(openBtn);
+          contentEl.appendChild(empty);
+        } else if (vm.mode === "today") {
+          var tGrid = makeEl("div", "saffron-board-today-grid");
+          vm.todayDay.entries.forEach(function (entry) {
+            var rec = entry.recipe || {};
+            var card = makeEl("article", "saffron-board-dish-card");
+            if (state.showPhotos && rec.image_url) {
+              var media = makeEl("div", "saffron-board-dish-media");
+              var img = document.createElement("img");
+              img.src = prefix + rec.image_url;
+              img.alt = rec.image_alt || rec.title || entry.recipeId;
+              img.loading = "lazy";
+              media.appendChild(img);
+              card.appendChild(media);
+            }
+            var body = makeEl("div", "saffron-board-dish-body");
+            var top = makeEl("div", "saffron-board-dish-top");
+            top.appendChild(makeEl("span", "saffron-plan-slot-badge saffron-board-slot", entry.slot));
+            if (state.showNutrition && entry.hasNutrition) {
+              top.appendChild(makeEl("span", "saffron-board-kcal", Math.round(entry.nutrients.calories) + " kcal"));
+            }
+            body.appendChild(top);
+
+            var title = makeEl("h2", "saffron-board-dish-title");
+            if (rec.url) {
+              var a = document.createElement("a");
+              a.href = prefix + rec.url;
+              a.textContent = rec.title || entry.recipeId;
+              title.appendChild(a);
+            } else {
+              title.textContent = rec.title || entry.recipeId;
+            }
+            body.appendChild(title);
+
+            var desc = rec.subtitle || rec.summary || "";
+            if (desc) body.appendChild(makeEl("p", "saffron-board-dish-desc", desc));
+            if (entry.note) body.appendChild(makeEl("p", "saffron-board-dish-note", entry.note));
+
+            var chips = renderEntryChips(entry, state.showAllergens);
+            if (chips) body.appendChild(chips);
+
+            var foot = makeEl("div", "saffron-board-dish-foot");
+            foot.appendChild(makeEl("span", "saffron-board-servings", entry.servings + " " + (entry.servings === 1 ? "serving" : "servings")));
+            if (state.showNutrition && entry.hasNutrition) {
+              foot.appendChild(makeEl("span", "saffron-board-macros",
+                "P " + Math.round(entry.nutrients.proteinContent) + "g · C " +
+                Math.round(entry.nutrients.carbohydrateContent) + "g · F " +
+                Math.round(entry.nutrients.fatContent) + "g"
+              ));
+            }
+            body.appendChild(foot);
+            card.appendChild(body);
+            tGrid.appendChild(card);
+          });
+          contentEl.appendChild(tGrid);
+        } else {
+          var wGrid = makeEl("div", "saffron-board-week-grid");
+          vm.visibleDays.forEach(function (day) {
+            var isToday = day.date === vm.todayIso;
+            var col = makeEl("section", "saffron-board-day" + (isToday ? " is-today" : "") + (!day.entries.length ? " is-empty" : ""));
+            var head = makeEl("header", "saffron-board-day-head");
+            var headLeft = makeEl("div", "saffron-board-day-head-left");
+            var dayBtn = makeEl("button", "saffron-board-day-link", formatShortDate(day.date));
+            dayBtn.type = "button";
+            dayBtn.title = "Focus on " + formatLongDate(day.date);
+            dayBtn.addEventListener("click", function () {
+              state.mode = "today";
+              state.date = day.date;
+              state.week = getWeekStartIso(day.date);
+              relativeLock = day.date === todayIso() ? "today" : "custom";
+              syncUrl();
+              renderBoard();
+            });
+            headLeft.appendChild(dayBtn);
+            if (isToday) headLeft.appendChild(makeEl("span", "saffron-board-today-pill", "Today"));
+            head.appendChild(headLeft);
+            if (state.showNutrition && day.entries.length && day.hasNutrition) {
+              head.appendChild(makeEl("span", "saffron-board-day-kcal", Math.round(day.totals.calories) + " kcal"));
+            }
+            col.appendChild(head);
+
+            if (!day.entries.length) {
+              col.appendChild(makeEl("p", "saffron-board-day-empty", "No meals planned."));
+            } else {
+              var list = makeEl("ul", "saffron-board-meal-list");
+              day.entries.forEach(function (entry) {
+                var rec = entry.recipe || {};
+                var li = makeEl("li", "saffron-board-meal-item");
+                if (state.showPhotos && rec.image_url) {
+                  var img = document.createElement("img");
+                  img.className = "saffron-board-meal-thumb";
+                  img.src = prefix + rec.image_url;
+                  img.alt = "";
+                  img.loading = "lazy";
+                  li.appendChild(img);
+                }
+                var body = makeEl("div", "saffron-board-meal-body");
+                var meta = makeEl("div", "saffron-board-meal-meta");
+                meta.appendChild(makeEl("span", "saffron-plan-slot-badge saffron-board-slot", entry.slot));
+                var rightMeta = makeEl("span", "saffron-board-meal-nums",
+                  entry.servings + " srv" + (state.showNutrition && entry.hasNutrition ? " · " + Math.round(entry.nutrients.calories) + " kcal" : "")
+                );
+                meta.appendChild(rightMeta);
+                body.appendChild(meta);
+
+                var nameWrap = makeEl("div", "saffron-board-meal-title");
+                if (rec.url) {
+                  var link = document.createElement("a");
+                  link.href = prefix + rec.url;
+                  link.textContent = rec.title || entry.recipeId;
+                  nameWrap.appendChild(link);
+                } else {
+                  nameWrap.textContent = rec.title || entry.recipeId;
+                }
+                body.appendChild(nameWrap);
+
+                if (entry.note) body.appendChild(makeEl("p", "saffron-board-meal-note", entry.note));
+                var chips = renderEntryChips(entry, state.showAllergens);
+                if (chips) body.appendChild(chips);
+                li.appendChild(body);
+                list.appendChild(li);
+              });
+              col.appendChild(list);
+            }
+            wGrid.appendChild(col);
+          });
+          contentEl.appendChild(wGrid);
+        }
+      }
+
+      if (allergenFooter) {
+        if (state.showAllergens && vm.presentAllergens.length) {
+          allergenFooter.innerHTML = "";
+          allergenFooter.hidden = false;
+          allergenFooter.appendChild(makeEl("strong", "saffron-board-allergen-label", "Allergens on this menu:"));
+          vm.presentAllergens.forEach(function (a) {
+            allergenFooter.appendChild(makeEl("span", "saffron-board-chip is-allergen", a.label));
+          });
+        } else {
+          allergenFooter.hidden = true;
+        }
+      }
+    }
+
+    function jumpTo(kind) {
+      var today = todayIso();
+      var thisWk = getWeekStartIso(today);
+      if (kind === "today") {
+        state.mode = "today";
+        state.date = today;
+        state.week = thisWk;
+        relativeLock = "today";
+      } else if (kind === "this") {
+        state.mode = "week";
+        state.week = thisWk;
+        relativeLock = "this";
+      } else if (kind === "next") {
+        state.mode = "week";
+        state.week = shiftIsoDate(thisWk, 7);
+        relativeLock = "custom";
+      } else if (kind === "prev") {
+        state.mode = "week";
+        state.week = shiftIsoDate(thisWk, -7);
+        relativeLock = "custom";
+      }
+      syncUrl();
+      renderBoard();
+    }
+
+    function stepPeriod(dir) {
+      var d = dir < 0 ? -1 : 1;
+      if (state.mode === "today") {
+        state.date = shiftIsoDate(state.date, d);
+        state.week = getWeekStartIso(state.date);
+        relativeLock = state.date === todayIso() ? "today" : "custom";
+      } else {
+        state.week = shiftIsoDate(state.week, d * 7);
+        relativeLock = state.week === getWeekStartIso(todayIso()) ? "this" : "custom";
+      }
+      syncUrl();
+      renderBoard();
+    }
+
+    board.querySelectorAll("[data-saffron-board-jump]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        jumpTo(btn.getAttribute("data-saffron-board-jump"));
+      });
+    });
+    board.querySelectorAll("[data-saffron-board-step]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        stepPeriod(parseInt(btn.getAttribute("data-saffron-board-step"), 10) || 1);
+      });
+    });
+    board.querySelectorAll("[data-saffron-board-opt]").forEach(function (chk) {
+      chk.addEventListener("change", function () {
+        var key = chk.getAttribute("data-saffron-board-opt");
+        if (!key) return;
+        state[key] = Boolean(chk.checked);
+        saveBoardPrefs(state);
+        syncUrl();
+        renderBoard();
+      });
+    });
+
+    if (displayToggleBtn) {
+      displayToggleBtn.addEventListener("click", function () {
+        state.display = !state.display;
+        syncUrl();
+        renderBoard();
+      });
+    }
+    if (displayExitBtn) {
+      displayExitBtn.addEventListener("click", function () {
+        state.display = false;
+        if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+          document.exitFullscreen().catch(function () {});
+        }
+        syncUrl();
+        renderBoard();
+      });
+    }
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener("click", function () {
+        if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+          document.exitFullscreen().catch(function () {});
+        } else if (document.documentElement && typeof document.documentElement.requestFullscreen === "function") {
+          document.documentElement.requestFullscreen().catch(function () {});
+        }
+      });
+    }
+    if (printBtn) {
+      printBtn.addEventListener("click", function () {
+        window.print();
+      });
+    }
+
+    document.addEventListener("keydown", function (ev) {
+      var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (document.querySelector("dialog[open]")) return;
+      if (ev.key === "Escape" && state.display) {
+        state.display = false;
+        syncUrl();
+        renderBoard();
+      } else if (ev.key === "ArrowLeft") {
+        stepPeriod(-1);
+      } else if (ev.key === "ArrowRight") {
+        stepPeriod(1);
+      } else if (ev.key === "t" || ev.key === "T") {
+        jumpTo("today");
+      } else if (ev.key === "w" || ev.key === "W") {
+        jumpTo("this");
+      } else if (ev.key === "f" || ev.key === "F") {
+        state.display = !state.display;
+        syncUrl();
+        renderBoard();
+      }
+    });
+
+    window.addEventListener("doxtr:meal-plan-changed", function (ev) {
+      plan = (ev && ev.detail) ? sanitizeMealPlan(ev.detail) : loadMealPlan();
+      renderBoard();
+    });
+    window.addEventListener("storage", function (ev) {
+      if (!ev || ev.key === LS_MEAL_PLAN_KEY || ev.key === null) {
+        plan = loadMealPlan();
+        renderBoard();
+      }
+    });
+
+    window.setInterval(function () {
+      updateClock();
+      var nowToday = todayIso();
+      if (nowToday !== lastToday) {
+        lastToday = nowToday;
+        if (relativeLock === "today") {
+          state.date = nowToday;
+          state.week = getWeekStartIso(nowToday);
+        } else if (relativeLock === "this") {
+          state.week = getWeekStartIso(nowToday);
+        }
+        renderBoard();
+      }
+    }, 15000);
+
+    renderBoard();
+  }
+
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initMealPlannerUi);
+      document.addEventListener("DOMContentLoaded", function () {
+        initMealPlannerUi();
+        initMealPlanBoardUi();
+      });
     } else {
       initMealPlannerUi();
+      initMealPlanBoardUi();
     }
   }
 
   return {
     LS_EXCLUSIONS_KEY: LS_EXCLUSIONS_KEY,
     LS_MEAL_PLAN_KEY: LS_MEAL_PLAN_KEY,
+    LS_BOARD_PREFS_KEY: LS_BOARD_PREFS_KEY,
     ALLERGEN_DEFS: ALLERGEN_DEFS,
     ALLERGEN_LABEL_MAP: ALLERGEN_LABEL_MAP,
     MEAL_SLOTS: MEAL_SLOTS,
+    getMealSlotRank: getMealSlotRank,
     NUTRIENT_ORDER: NUTRIENT_ORDER,
     foldText: foldText,
     matchesExcludedFood: matchesExcludedFood,
@@ -1401,7 +2126,11 @@
     getWeekDates: getWeekDates,
     shiftIsoDate: shiftIsoDate,
     formatShortDate: formatShortDate,
+    formatLongDate: formatLongDate,
     formatWeekLabel: formatWeekLabel,
+    parseBoardParams: parseBoardParams,
+    buildBoardUrl: buildBoardUrl,
+    computeBoardViewModel: computeBoardViewModel,
     loadMealPlan: loadMealPlan,
     saveMealPlan: saveMealPlan,
     addMealEntry: addMealEntry,
@@ -1412,6 +2141,7 @@
     computeWeekNutrition: computeWeekNutrition,
     buildWeekShoppingText: buildWeekShoppingText,
     filterPlanRecipes: filterPlanRecipes,
-    initMealPlannerUi: initMealPlannerUi
+    initMealPlannerUi: initMealPlannerUi,
+    initMealPlanBoardUi: initMealPlanBoardUi
   };
 });

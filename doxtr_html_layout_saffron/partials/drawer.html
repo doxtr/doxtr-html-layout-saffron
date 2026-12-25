@@ -86,6 +86,17 @@
           </button>
           {%- endif %}
           {%- endfor %}
+          <a
+            class="saffron-drawer-tool-btn is-wide saffron-drawer-board-link"
+            href="{{ pathto('meal-plan')|e }}"
+            data-saffron-plan-board-link
+          >
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="3.5" width="15" height="11" rx="1.8"/>
+              <path d="M6.5 17h7M10 14.5V17M5.5 7.5h9M5.5 10.5h6"/>
+            </svg>
+            <span>Meal Plan Overview &amp; Menu Board</span>
+          </a>
         </div>
       </section>
       {%- endif %}

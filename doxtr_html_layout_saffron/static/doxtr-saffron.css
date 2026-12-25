@@ -3513,4 +3513,668 @@
       padding-inline: 0.28rem;
     }
   }
+
+  /* -----------------------------------------------------------------------
+   * DEDICATED MEAL PLAN OVERVIEW & CANTINA MENU BOARD (/meal-plan.html)
+   * ----------------------------------------------------------------------- */
+  .saffron-plan-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+  .saffron-plan-board-link {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .saffron-tools-board-link {
+    border-top: 1px solid var(--dd-border);
+    margin-top: 0.2rem;
+    padding-top: 0.55rem;
+    text-decoration: none;
+  }
+  .saffron-drawer-board-link {
+    margin-top: 0.2rem;
+    text-decoration: none;
+  }
+  .saffron-board-shell {
+    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+  .saffron-board-main {
+    width: 100%;
+    max-width: 96rem;
+    margin: 0 auto;
+    padding: clamp(0.95rem, 2vw, 2rem) clamp(0.85rem, 2.2vw, 2.25rem) 3rem;
+    min-width: 0;
+  }
+  .saffron-board {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.95rem, 1.8vw, 1.5rem);
+    min-width: 0;
+  }
+  .saffron-board-masthead {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    padding-bottom: clamp(0.75rem, 1.4vw, 1.25rem);
+    border-bottom: 3px solid var(--dd-primary);
+  }
+  .saffron-board-masthead-brand {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 1.5vw, 1.25rem);
+    min-width: 0;
+  }
+  .saffron-board-masthead-logo {
+    height: clamp(2.4rem, 4.2vw, 3.8rem);
+    width: auto;
+    display: block;
+    flex-shrink: 0;
+  }
+  .saffron-board-masthead-copy {
+    min-width: 0;
+  }
+  .saffron-board-masthead-title {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.75rem, 3.2vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--dd-text);
+  }
+  .saffron-board-masthead-sub {
+    margin: 0.25rem 0 0;
+    font-size: clamp(0.95rem, 1.4vw, 1.3rem);
+    font-weight: 600;
+    color: var(--dd-primary);
+  }
+  .saffron-board-masthead-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+  .saffron-board-clock {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: clamp(0.9rem, 1.35vw, 1.25rem);
+    font-weight: 700;
+    color: var(--dd-text-muted);
+    white-space: nowrap;
+  }
+  .saffron-board-display-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    opacity: 0.42;
+    transition: opacity 0.2s ease;
+  }
+  .saffron-board-display-bar:hover,
+  .saffron-board-display-bar:focus-within {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .saffron-board-display-bar {
+      opacity: 0.88;
+    }
+  }
+  .saffron-board-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: clamp(0.9rem, 1.6vw, 1.25rem);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius);
+    background-color: var(--dd-surface);
+  }
+  .saffron-board-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .saffron-board-title-group {
+    min-width: 0;
+  }
+  .saffron-board-title {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    line-height: 1.08;
+    color: var(--dd-text);
+  }
+  .saffron-board-subtitle {
+    margin: 0.25rem 0 0;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .saffron-board-actions .saffron-chip-btn,
+  .saffron-board-actions .saffron-remix-primary-btn {
+    min-height: 38px;
+    padding: 0.38rem 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .saffron-board-nav-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 0.9rem;
+  }
+  .saffron-board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.38rem;
+  }
+  .saffron-board-tab {
+    min-height: 38px;
+    padding: 0.38rem 0.92rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .saffron-board-tab:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+  }
+  .saffron-board-tab.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-board-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .saffron-board-step-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-bg);
+    color: var(--dd-text);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .saffron-board-step-btn:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+  }
+  .saffron-board-range {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--dd-text);
+    min-width: 9rem;
+    text-align: center;
+  }
+  .saffron-board-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.95rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--dd-border);
+  }
+  .saffron-board-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--dd-text-muted);
+    cursor: pointer;
+    min-height: 34px;
+  }
+  .saffron-board-opt input[type="checkbox"] {
+    accent-color: var(--dd-primary);
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+  }
+  @media (pointer: coarse) {
+    .saffron-board-tab,
+    .saffron-board-step-btn,
+    .saffron-board-actions .saffron-chip-btn,
+    .saffron-board-actions .saffron-remix-primary-btn,
+    .saffron-board-opt {
+      min-height: 44px;
+    }
+    .saffron-board-step-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
+  .saffron-board-nutrition {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: clamp(0.85rem, 1.4vw, 1.15rem);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius);
+    background-color: var(--dd-surface);
+  }
+  .saffron-board-nutrition[hidden] {
+    display: none;
+  }
+  .saffron-board-nutr-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .saffron-board-nutr-note {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-empty {
+    padding: clamp(2rem, 5vw, 4rem) 1.25rem;
+    text-align: center;
+    border: 1px dashed var(--dd-border);
+    border-radius: var(--saffron-radius);
+    background-color: var(--dd-surface);
+  }
+  .saffron-board-empty-title {
+    margin: 0 0 0.45rem;
+    border: 0;
+    padding: 0;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
+    color: var(--dd-text);
+  }
+  .saffron-board-empty-sub {
+    margin: 0 0 1.1rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-today-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: clamp(0.95rem, 1.6vw, 1.5rem);
+  }
+  .saffron-board-dish-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius);
+    background-color: var(--dd-surface);
+    overflow: hidden;
+    box-shadow: var(--saffron-shadow);
+  }
+  .saffron-board-dish-media {
+    aspect-ratio: 16 / 10;
+    background-color: var(--dd-surface-alt);
+    overflow: hidden;
+  }
+  .saffron-board-dish-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .saffron-board-dish-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: clamp(0.95rem, 1.6vw, 1.35rem);
+    flex: 1 1 auto;
+  }
+  .saffron-board-dish-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .saffron-board-slot {
+    font-size: clamp(0.66rem, 0.9vw, 0.78rem);
+    padding: 0.16rem 0.55rem;
+  }
+  .saffron-board-kcal {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: clamp(0.8rem, 1.1vw, 0.96rem);
+    font-weight: 700;
+    color: var(--dd-secondary, #365B3B);
+  }
+  .saffron-board-dish-title {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+    line-height: 1.18;
+    color: var(--dd-text);
+  }
+  .saffron-board-dish-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .saffron-board-dish-title a:hover {
+    color: var(--dd-primary);
+  }
+  .saffron-board-dish-desc {
+    margin: 0;
+    font-size: clamp(0.88rem, 1.1vw, 1.05rem);
+    line-height: 1.45;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-dish-note {
+    margin: 0;
+    padding: 0.42rem 0.65rem;
+    border-left: 3px solid var(--dd-accent, #8C5300);
+    border-radius: 4px;
+    background-color: var(--dd-bg);
+    font-size: clamp(0.82rem, 1vw, 0.95rem);
+    color: var(--dd-text);
+    font-style: italic;
+  }
+  .saffron-board-dish-foot {
+    margin-top: auto;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--dd-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.8rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-week-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: clamp(0.8rem, 1.2vw, 1.15rem);
+    align-items: start;
+  }
+  .saffron-board-day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: clamp(0.85rem, 1.25vw, 1.15rem);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius);
+    background-color: var(--dd-surface);
+    min-width: 0;
+  }
+  .saffron-board-day.is-today {
+    border-color: var(--dd-primary);
+    border-width: 2px;
+    box-shadow: var(--saffron-shadow);
+  }
+  .saffron-board-day.is-empty {
+    opacity: 0.72;
+  }
+  .saffron-board-day-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.55rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--dd-border);
+  }
+  .saffron-board-day-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+  .saffron-board-day-link {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+    font-weight: 700;
+    color: var(--dd-text);
+    cursor: pointer;
+    text-align: left;
+  }
+  .saffron-board-day-link:hover {
+    color: var(--dd-primary);
+  }
+  .saffron-board-today-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    background-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .saffron-board-day-kcal {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-day-empty {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--dd-text-muted);
+    font-style: italic;
+  }
+  .saffron-board-meal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .saffron-board-meal-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.6rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-bg);
+    min-width: 0;
+  }
+  .saffron-board-meal-thumb {
+    width: 4.25rem;
+    height: 3.25rem;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--dd-border);
+    flex-shrink: 0;
+    display: block;
+  }
+  .saffron-board-meal-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .saffron-board-meal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+  }
+  .saffron-board-meal-nums {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.72rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-meal-title {
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1rem, 1.25vw, 1.18rem);
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .saffron-board-meal-title a {
+    color: var(--dd-text);
+    text-decoration: none;
+  }
+  .saffron-board-meal-title a:hover {
+    color: var(--dd-primary);
+  }
+  .saffron-board-meal-note {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--dd-text-muted);
+    font-style: italic;
+  }
+  .saffron-board-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.26rem;
+    margin-top: 0.1rem;
+  }
+  .saffron-board-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-chip.is-diet {
+    border-color: color-mix(in oklab, var(--dd-secondary, #365B3B) 45%, var(--dd-border));
+    background-color: color-mix(in oklab, var(--dd-secondary, #365B3B) 10%, var(--dd-bg));
+    color: var(--dd-secondary, #365B3B);
+  }
+  .saffron-board-chip.is-allergen {
+    border-color: color-mix(in oklab, var(--dd-accent, #8C5300) 45%, var(--dd-border));
+    background-color: color-mix(in oklab, var(--dd-accent, #8C5300) 10%, var(--dd-bg));
+    color: var(--dd-text);
+  }
+  .saffron-board-allergen-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    background-color: var(--dd-surface);
+    font-size: 0.82rem;
+    color: var(--dd-text-muted);
+  }
+  .saffron-board-allergen-footer[hidden] {
+    display: none;
+  }
+  .saffron-board-allergen-label {
+    color: var(--dd-text);
+    margin-right: 0.25rem;
+  }
+  .saffron-board.is-hide-photos .saffron-board-dish-media,
+  .saffron-board.is-hide-photos .saffron-board-meal-thumb {
+    display: none;
+  }
+  .saffron-board.is-hide-nutrition .saffron-board-nutrition {
+    display: none;
+  }
+  .saffron-board.is-hide-allergens .saffron-board-chip.is-allergen,
+  .saffron-board.is-hide-allergens .saffron-board-allergen-footer {
+    display: none;
+  }
+  @media (min-width: 1480px) {
+    .saffron-board-week-grid {
+      grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .saffron-board-main {
+      padding: 0.75rem 0.65rem 2.25rem;
+    }
+    .saffron-board-week-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .saffron-board-stepper {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  /* Big-screen / Cantina Display Mode */
+  :root[data-saffron-display-mode="true"] .doxtr-saffron-header,
+  :root[data-saffron-display-mode="true"] .doxtr-announcement,
+  :root[data-saffron-display-mode="true"] .doxtr-footer,
+  :root[data-saffron-display-mode="true"] .saffron-board-controls {
+    display: none !important;
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-masthead {
+    display: flex;
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-main {
+    max-width: none;
+    width: 100%;
+    padding: clamp(1.25rem, 2.5vw, 2.75rem);
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-meal-title {
+    font-size: clamp(1.08rem, 1.35vw, 1.4rem);
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-day-link {
+    font-size: clamp(1.25rem, 1.6vw, 1.7rem);
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-dish-title {
+    font-size: clamp(1.6rem, 2.5vw, 2.4rem);
+  }
+  :root[data-saffron-display-mode="true"] .saffron-board-meal-list a,
+  :root[data-saffron-display-mode="true"] .saffron-board-dish-title a {
+    pointer-events: none;
+  }
+  @media print {
+    .saffron-board-controls,
+    .saffron-board-options,
+    .saffron-board-display-bar {
+      display: none !important;
+    }
+    .saffron-board-masthead {
+      display: flex !important;
+    }
+    .saffron-board-main {
+      max-width: none !important;
+      padding: 0 !important;
+    }
+    .saffron-board-day,
+    .saffron-board-dish-card {
+      break-inside: avoid;
+      box-shadow: none !important;
+    }
+  }
 }

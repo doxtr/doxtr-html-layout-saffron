@@ -954,3 +954,144 @@ def test_modal_scroll_height_contract() -> None:
     assert "cardEl.scrollTop = 0" in mp_js
     assert "preventScroll: true" in mp_js
     assert "(pointer: coarse)" in mp_js
+
+
+def test_meal_plan_overview_page_and_board_view_model(tmp_path: Path) -> None:
+    """Dedicated /meal-plan.html overview page, nav links, EPUB isolation, and board JS view model."""
+    import zipfile
+
+    src = tmp_path / "src_board"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        'project = "BoardTest"\n'
+        'extensions = ["doxtr_theme_saffron"]\n'
+        'html_theme = "doxtr_saffron"\n'
+        'doxtr_theme_saffron_kitchen_connect = True\n',
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("Cookbook\n========\n\n.. recipe-index::\n", encoding="utf-8")
+
+    out = tmp_path / "html_board"
+    Sphinx(src, src, out, tmp_path / "dt_board", buildername="html").build(force_all=True)
+
+    board_html = (out / "meal-plan.html").read_text(encoding="utf-8")
+    assert "data-saffron-plan-board" in board_html
+    assert "saffron-board-masthead" in board_html
+    assert 'data-saffron-board-jump="today"' in board_html
+    assert 'data-saffron-board-jump="this"' in board_html
+    assert 'data-saffron-board-jump="next"' in board_html
+    assert 'data-saffron-board-jump="prev"' in board_html
+    assert "data-saffron-board-display-toggle" in board_html
+    assert 'data-has-left="false"' in board_html
+
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="meal-plan.html"' in index_html
+    assert index_html.count("data-saffron-plan-board-link") >= 3  # modal + tools menu + drawer
+
+    search_idx = (out / "_static" / "doxtr-search-index.json").read_text(encoding="utf-8")
+    assert "meal-plan" not in json.dumps([p.get("url") for p in json.loads(search_idx).get("docs", [])])
+
+    # EPUB3 must remain 100% static without meal-plan board page
+    epub_out = tmp_path / "epub_board"
+    Sphinx(src, src, epub_out, tmp_path / "dt_board_e", buildername="epub").build(force_all=True)
+    assert not (epub_out / "meal-plan.html").exists()
+    ep = next(epub_out.glob("*.epub"))
+    with zipfile.ZipFile(ep) as zf:
+        for name in zf.namelist():
+            if name.endswith(".xhtml"):
+                assert "data-saffron-plan-board" not in zf.read(name).decode("utf-8")
+
+    # Node.js unit checks for parseBoardParams, buildBoardUrl, computeBoardViewModel
+    mp_js = out / "_static" / "doxtr-meal-planner.js"
+    script = f"""
+const assert = require("assert");
+const mp = require({json.dumps(str(mp_js))});
+const today = "2026-12-25"; // Friday
+const thisWeek = "2026-12-21"; // Monday
+
+const parsed = mp.parseBoardParams("?view=today&date=2026-12-25&display=1&hide_empty=1&nutrition=0&allergens=1&photos=0&title=Cantina+Menu&theme=dark", today);
+assert.strictEqual(parsed.mode, "today");
+assert.strictEqual(parsed.date, "2026-12-25");
+assert.strictEqual(parsed.display, true);
+assert.strictEqual(parsed.hideEmpty, true);
+assert.strictEqual(parsed.showNutrition, false);
+assert.strictEqual(parsed.showAllergens, true);
+assert.strictEqual(parsed.showPhotos, false);
+assert.strictEqual(parsed.title, "Cantina Menu");
+assert.strictEqual(parsed.theme, "dark");
+
+const built = mp.buildBoardUrl("/meal-plan.html", parsed, today);
+const roundTrip = mp.parseBoardParams(built.split("?")[1] || "", today);
+assert.strictEqual(roundTrip.mode, "today");
+assert.strictEqual(roundTrip.display, true);
+assert.strictEqual(roundTrip.hideEmpty, true);
+assert.strictEqual(roundTrip.showNutrition, false);
+assert.strictEqual(roundTrip.showPhotos, false);
+assert.strictEqual(roundTrip.title, "Cantina Menu");
+assert.strictEqual(roundTrip.theme, "dark");
+
+const recipesById = {{
+  pasta: {{ id: "pasta", title: "Pasta", allergens: ["gluten"], nutrition_summary: {{ per_serving: {{ calories: 500, proteinContent: 20, carbohydrateContent: 75, fatContent: 12 }} }} }},
+  salad: {{ id: "salad", title: "Almond Salad", allergens: ["nuts"], nutrition_summary: {{ per_serving: {{ calories: 300, proteinContent: 10, carbohydrateContent: 20, fatContent: 20 }} }} }}
+}};
+const plan = {{
+  version: 1,
+  dailyKcalTarget: 2000,
+  entries: [
+    {{ id: "e1", date: "2026-12-25", slot: "lunch", recipeId: "pasta", servings: 1 }},
+    {{ id: "e2", date: "2026-12-25", slot: "dinner", recipeId: "salad", servings: 1 }},
+    {{ id: "e3", date: "2026-12-21", slot: "dinner", recipeId: "pasta", servings: 2 }}
+  ]
+}};
+
+const vmToday = mp.computeBoardViewModel(plan, recipesById, {{ mode: "today", date: "2026-12-25" }}, today);
+assert.strictEqual(vmToday.relativeKind, "today");
+assert.strictEqual(vmToday.totalVisibleMeals, 2);
+assert.deepStrictEqual(vmToday.presentAllergens.map(a => a.key), ["gluten", "nuts"]);
+
+const vmThis = mp.computeBoardViewModel(plan, recipesById, {{ mode: "week", week: thisWeek, hideEmpty: false }}, today);
+assert.strictEqual(vmThis.relativeKind, "this");
+assert.strictEqual(vmThis.visibleDays.length, 7);
+
+const vmHideEmpty = mp.computeBoardViewModel(plan, recipesById, {{ mode: "week", week: thisWeek, hideEmpty: true }}, today);
+assert.strictEqual(vmHideEmpty.visibleDays.length, 2);
+assert.strictEqual(vmHideEmpty.totalVisibleMeals, 3);
+
+const vmNext = mp.computeBoardViewModel(plan, recipesById, {{ mode: "week", week: "2026-12-28" }}, today);
+assert.strictEqual(vmNext.relativeKind, "next");
+const vmPrev = mp.computeBoardViewModel(plan, recipesById, {{ mode: "week", week: "2026-12-14" }}, today);
+assert.strictEqual(vmPrev.relativeKind, "prev");
+const vmCustom = mp.computeBoardViewModel(plan, recipesById, {{ mode: "week", week: "2027-01-11" }}, today);
+assert.strictEqual(vmCustom.relativeKind, "custom");
+
+// Strict meal slot ordering: breakfast -> lunch -> dinner -> snack (regression test for 0 || 9 bug)
+assert.strictEqual(mp.getMealSlotRank("breakfast"), 0);
+assert(mp.getMealSlotRank("breakfast") < mp.getMealSlotRank("lunch"));
+assert(mp.getMealSlotRank("lunch") < mp.getMealSlotRank("dinner"));
+assert(mp.getMealSlotRank("dinner") < mp.getMealSlotRank("snack"));
+const reversePlan = {{
+  version: 1,
+  dailyKcalTarget: 2000,
+  entries: [
+    {{ id: "r1", date: "2026-12-25", slot: "snack", recipeId: "salad", servings: 1 }},
+    {{ id: "r2", date: "2026-12-25", slot: "dinner", recipeId: "pasta", servings: 1 }},
+    {{ id: "r3", date: "2026-12-25", slot: "lunch", recipeId: "salad", servings: 1 }},
+    {{ id: "r4", date: "2026-12-25", slot: "breakfast", recipeId: "pasta", servings: 1 }}
+  ]
+}};
+const expectedOrder = ["breakfast", "lunch", "dinner", "snack"];
+const nutrOrder = mp.computeWeekNutrition(reversePlan.entries, recipesById, thisWeek).days["2026-12-25"].entries.map(e => e.slot);
+assert.deepStrictEqual(nutrOrder, expectedOrder);
+const todayOrder = mp.computeBoardViewModel(reversePlan, recipesById, {{ mode: "today", date: "2026-12-25" }}, today).todayDay.entries.map(e => e.slot);
+assert.deepStrictEqual(todayOrder, expectedOrder);
+const weekDay = mp.computeBoardViewModel(reversePlan, recipesById, {{ mode: "week", week: thisWeek }}, today).visibleDays.find(d => d.date === "2026-12-25");
+assert.deepStrictEqual(weekDay.entries.map(e => e.slot), expectedOrder);
+const shopText = mp.buildWeekShoppingText(reversePlan.entries, recipesById, thisWeek);
+assert(shopText.indexOf("· breakfast:") < shopText.indexOf("· lunch:"));
+assert(shopText.indexOf("· lunch:") < shopText.indexOf("· dinner:"));
+assert(shopText.indexOf("· dinner:") < shopText.indexOf("· snack:"));
+
+console.log("BOARD_VIEW_MODEL_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "BOARD_VIEW_MODEL_OK" in proc.stdout

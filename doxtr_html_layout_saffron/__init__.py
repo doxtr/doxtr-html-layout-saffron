@@ -27,13 +27,13 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.7.3"
+__version__ = "0.8.0"
 
 logger = logging.getLogger(__name__)
 
 THEME_DIR = Path(__file__).resolve().parent
 HTML_BUILDERS = frozenset({"html", "dirhtml", "singlehtml", "readthedocs"})
-_SKIP_SEARCH_STEMS = frozenset({"search", "genindex", "modindex", "py-modindex"})
+_SKIP_SEARCH_STEMS = frozenset({"search", "genindex", "modindex", "py-modindex", "meal-plan"})
 
 ALL_HEADER_TOOLS = ("timers", "plan", "mix", "remix", "kitchen")
 DEFAULT_HEADER_DIRECT_TOOLS = ("timers", "plan")
@@ -303,12 +303,32 @@ def _inject_page_context(
         str(getattr(app.config, "doxtr_theme_saffron_public_base_url", "") or "").strip().rstrip("/"),
     )
 
-    body = context.get("body") or ""
-    raw_title = context.get("title") or pagename
-    clean_title = unescape(str(raw_title))
-    if "<" in clean_title:
-        clean_title = re.sub(r"<[^>]+>", "", clean_title)
-    _get_collector(app).add_html_page(pagename, clean_title, body)
+    if pagename not in _SKIP_SEARCH_STEMS:
+        body = context.get("body") or ""
+        raw_title = context.get("title") or pagename
+        clean_title = unescape(str(raw_title))
+        if "<" in clean_title:
+            clean_title = re.sub(r"<[^>]+>", "", clean_title)
+        _get_collector(app).add_html_page(pagename, clean_title, body)
+
+
+def _collect_extra_pages(app: Any) -> list[tuple[str, dict[str, Any], str]]:
+    """Emit standalone HTML-only pages (skipped for EPUB3 and singlehtml)."""
+    if not _is_saffron_html_active(app):
+        return []
+    builder_name = str(getattr(getattr(app, "builder", None), "name", "") or "").lower()
+    if builder_name == "singlehtml":
+        return []
+    return [
+        (
+            "meal-plan",
+            {
+                "title": "Meal Plan Overview",
+                "saffron_full_bleed_page": True,
+            },
+            "meal_plan.html",
+        )
+    ]
 
 
 def _write_recipes_index(app: Any, static_dir: Path) -> None:
@@ -410,6 +430,7 @@ def setup(app: Any) -> dict[str, Any]:
 
     app.connect("builder-inited", _on_builder_inited)
     app.connect("html-page-context", _inject_page_context, priority=650)
+    app.connect("html-collect-pages", _collect_extra_pages)
     app.connect("build-finished", _on_build_finished, priority=700)
 
     return {

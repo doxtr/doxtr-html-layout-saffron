@@ -5,7 +5,15 @@
         <h2 id="saffron-plan-title" class="doxtr-search-dialog-title">Weekly Meal Planner</h2>
         <p class="saffron-remix-subtitle">Schedule upcoming meals and track weekly &amp; daily calories and macros (saved locally in this browser).</p>
       </div>
-      <button type="button" class="saffron-dock-btn" data-saffron-plan-close aria-label="Close meal planner">Close</button>
+      <div class="saffron-plan-head-actions">
+        <a
+          class="saffron-dock-btn saffron-plan-board-link"
+          href="{{ pathto('meal-plan')|e }}"
+          data-saffron-plan-board-link
+          title="Open full-page overview &amp; cantina menu board"
+        >Menu Board &#8599;</a>
+        <button type="button" class="saffron-dock-btn" data-saffron-plan-close aria-label="Close meal planner">Close</button>
+      </div>
     </div>
 
     <div class="saffron-plan-toolbar">

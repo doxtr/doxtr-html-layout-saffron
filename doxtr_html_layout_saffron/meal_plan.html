@@ -1,0 +1,114 @@
+{%- extends "layout.html" -%}
+{%- set title = 'Meal Plan Overview' -%}
+
+{%- block content %}
+<div class="doxtr-shell saffron-board-shell" data-has-left="false" data-has-right="false">
+  <main id="main-content" class="doxtr-main saffron-board-main" tabindex="-1">
+    <section
+      id="doxtr-meal-plan-board"
+      class="saffron-board"
+      data-saffron-plan-board
+      aria-labelledby="saffron-board-heading"
+    >
+      <header class="saffron-board-masthead">
+        <div class="saffron-board-masthead-brand">
+          {%- if saffron_show_logo|default(true) and doxtr_logo_light_url %}
+          <img
+            class="saffron-board-masthead-logo"
+            src="{{ doxtr_logo_light_url|e }}"
+            alt="{{ doxtr_logo_alt|default(doxtr_header_title|default(shorttitle))|e }}"
+            {%- if doxtr_logo_dark_url %}
+            data-doxtr-light-src="{{ doxtr_logo_light_url|e }}"
+            data-doxtr-dark-src="{{ doxtr_logo_dark_url|e }}"
+            {%- endif %}
+            {%- if doxtr_logo_auto_invert %}
+            data-doxtr-auto-invert="true"
+            {%- endif %}
+          />
+          {%- endif %}
+          <div class="saffron-board-masthead-copy">
+            <h1 class="saffron-board-masthead-title" data-saffron-board-masthead-title>Menu</h1>
+            <p class="saffron-board-masthead-sub" data-saffron-board-masthead-sub></p>
+          </div>
+        </div>
+        <div class="saffron-board-masthead-right">
+          <div class="saffron-board-clock" data-saffron-board-clock aria-live="off"></div>
+          <div class="saffron-board-display-bar" role="toolbar" aria-label="Display mode controls">
+            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="today">Today</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="this">Week</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-fullscreen>Fullscreen</button>
+            <button type="button" class="saffron-chip-btn" data-doxtr-theme-toggle aria-label="Toggle light or dark theme">Theme</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-display-exit>Exit Display</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="saffron-board-controls">
+        <div class="saffron-board-head">
+          <div class="saffron-board-title-group">
+            <h1 id="saffron-board-heading" class="saffron-board-title" data-saffron-board-heading>Meal Plan</h1>
+            <p class="saffron-board-subtitle" data-saffron-board-period></p>
+          </div>
+          <div class="saffron-board-actions">
+            <button type="button" class="saffron-remix-primary-btn" data-saffron-open-meal-plan>Edit Plan</button>
+            <button
+              type="button"
+              class="saffron-chip-btn"
+              data-saffron-board-display-toggle
+              aria-pressed="false"
+              title="Full-screen menu board for iPad stands, tablets, and cantina displays"
+            >Display Mode</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-print>Print</button>
+          </div>
+        </div>
+
+        <div class="saffron-board-nav-row">
+          <div class="saffron-board-tabs" role="group" aria-label="Quick meal plan periods">
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="today" aria-pressed="false">Today</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="this" aria-pressed="false">This Week</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="next" aria-pressed="false">Next Week</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="prev" aria-pressed="false">Prev Week</button>
+          </div>
+          <div class="saffron-board-stepper">
+            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="-1" aria-label="Previous period">&larr;</button>
+            <span class="saffron-board-range" data-saffron-board-range></span>
+            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="1" aria-label="Next period">&rarr;</button>
+          </div>
+        </div>
+
+        <div class="saffron-board-options" role="group" aria-label="Display options">
+          <label class="saffron-board-opt">
+            <input type="checkbox" data-saffron-board-opt="hideEmpty" />
+            <span>Hide empty days</span>
+          </label>
+          <label class="saffron-board-opt">
+            <input type="checkbox" data-saffron-board-opt="showNutrition" checked />
+            <span>Nutrition</span>
+          </label>
+          <label class="saffron-board-opt">
+            <input type="checkbox" data-saffron-board-opt="showAllergens" checked />
+            <span>Allergens</span>
+          </label>
+          <label class="saffron-board-opt">
+            <input type="checkbox" data-saffron-board-opt="showPhotos" checked />
+            <span>Photos</span>
+          </label>
+        </div>
+      </div>
+
+      <section class="saffron-board-nutrition" data-saffron-board-nutrition aria-label="Period nutrition overview" hidden>
+        <div class="saffron-board-nutr-cards" data-saffron-board-nutr-cards></div>
+        <div class="saffron-board-nutr-macros" data-saffron-board-nutr-macros></div>
+        <p class="saffron-board-nutr-note" data-saffron-board-nutr-note></p>
+      </section>
+
+      <div class="saffron-board-content" data-saffron-board-content></div>
+
+      <footer class="saffron-board-allergen-footer" data-saffron-board-allergen-footer aria-label="Allergen legend" hidden></footer>
+    </section>
+  </main>
+</div>
+
+{% include "partials/drawer.html" %}
+{%- block lightbox %}{% include "partials/lightbox.html" %}{%- endblock %}
+{%- endblock %}
