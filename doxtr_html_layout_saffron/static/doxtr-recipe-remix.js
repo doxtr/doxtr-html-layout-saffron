@@ -357,8 +357,8 @@
       ? cleaned.recipeYield[0]
       : (cleaned.recipeYield || "");
     var rawCat = Array.isArray(cleaned.recipeCategory)
-      ? cleaned.recipeCategory[0]
-      : (cleaned.recipeCategory || "");
+      ? cleaned.recipeCategory.map(cleanText).filter(Boolean).join(", ")
+      : cleanText(cleaned.recipeCategory || "");
     var rawCuisine = Array.isArray(cleaned.recipeCuisine)
       ? cleaned.recipeCuisine[0]
       : (cleaned.recipeCuisine || "");
@@ -472,7 +472,20 @@
       }
     }
 
-    if (String(s.course || "").trim()) doc.recipeCategory = String(s.course).trim();
+    var courseCats = [];
+    var seenCourseCats = {};
+    String(s.course || "")
+      .split(",")
+      .forEach(function (part) {
+        var c = String(part || "").trim();
+        var low = c.toLowerCase();
+        if (c && !seenCourseCats[low]) {
+          seenCourseCats[low] = true;
+          courseCats.push(c);
+        }
+      });
+    if (courseCats.length === 1) doc.recipeCategory = courseCats[0];
+    else if (courseCats.length > 1) doc.recipeCategory = courseCats;
     if (String(s.cuisine || "").trim()) doc.recipeCuisine = String(s.cuisine).trim();
 
     var diets = normalizeStringList(s.diets).map(function (d) {

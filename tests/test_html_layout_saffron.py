@@ -1219,3 +1219,84 @@ def test_lang_dropdown_opaque_tokens_and_downloads_page(tmp_path: Path) -> None:
     idx_html = (out / "index.html").read_text(encoding="utf-8")
     assert "data-saffron-downloads-link" in idx_html
     assert 'href="downloads.html"' in idx_html
+
+
+def test_multi_category_finder_and_remix_via_node() -> None:
+    import shutil
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    static_dir = Path(__file__).resolve().parent.parent / "doxtr_html_layout_saffron" / "static"
+    finder_js = str(static_dir / "doxtr-recipe-finder.js")
+    remix_js = str(static_dir / "doxtr-recipe-remix.js")
+    script = f"""
+const assert = require("assert");
+const finder = require({json.dumps(finder_js)});
+const remix = require({json.dumps(remix_js)});
+
+const gb = {{
+  title: "Grießbrei",
+  course: "desserts",
+  courses: ["desserts", "mains"],
+  diets: ["vegetarian"],
+  ingredients: ["milk", "semolina", "sugar"],
+  tags: ["comfort"],
+  totalMin: 15
+}};
+assert.strictEqual(finder.matchesRecipe(gb, {{ course: "desserts" }}), true);
+assert.strictEqual(finder.matchesRecipe(gb, {{ course: "mains" }}), true);
+assert.strictEqual(finder.matchesRecipe(gb, {{ course: "drinks" }}), false);
+assert.strictEqual(finder.matchesRecipe(gb, {{ query: "mains" }}), true);
+
+const state = remix.schemaToFormState({{
+  "@context": "https://schema.org",
+  "@type": "Recipe",
+  identifier: "griessbrei",
+  name: "Grießbrei",
+  recipeYield: "4 servings",
+  recipeCategory: ["Desserts", "Mains"],
+  recipeIngredient: ["1 l milk", "100 g semolina"],
+  recipeInstructions: [{{ "@type": "HowToStep", text: "Simmer for 5 min." }}]
+}});
+assert.strictEqual(state.course, "Desserts, Mains");
+const ldMulti = remix.buildRecipeJsonLd(state);
+assert.deepStrictEqual(ldMulti.recipeCategory, ["Desserts", "Mains"]);
+
+const ldSingle = remix.buildRecipeJsonLd({{ ...state, course: "Mains" }});
+assert.strictEqual(ldSingle.recipeCategory, "Mains");
+const ldDedup = remix.buildRecipeJsonLd({{ ...state, course: "Desserts, Mains, desserts" }});
+assert.deepStrictEqual(ldDedup.recipeCategory, ["Desserts", "Mains"]);
+
+const gbHier = {{
+  title: "Grießbrei",
+  course: "desserts",
+  courses: ["desserts", "desserts / puddings & sweet porridges", "mains", "mains / sweet mains"],
+  diets: ["vegetarian"],
+  ingredients: ["milk", "semolina"],
+  tags: [],
+  totalMin: 15
+}};
+assert.strictEqual(finder.matchesRecipe(gbHier, {{ course: "mains" }}), true);
+assert.strictEqual(finder.matchesRecipe(gbHier, {{ course: "mains / sweet mains" }}), true);
+assert.strictEqual(finder.matchesRecipe(gbHier, {{ course: "mains / pasta & noodles" }}), false);
+assert.strictEqual(finder.matchesRecipe(gbHier, {{ course: "desserts / puddings & sweet porridges" }}), true);
+const stHier = remix.schemaToFormState({{
+  "@context": "https://schema.org",
+  "@type": "Recipe",
+  identifier: "griessbrei",
+  name: "Grießbrei",
+  recipeYield: "4 servings",
+  recipeCategory: ["Desserts / Puddings & Sweet Porridges", "Mains / Sweet Mains"],
+  recipeIngredient: ["1 l milk"],
+  recipeInstructions: [{{ "@type": "HowToStep", text: "Simmer." }}]
+}});
+assert.strictEqual(stHier.course, "Desserts / Puddings & Sweet Porridges, Mains / Sweet Mains");
+assert.deepStrictEqual(remix.buildRecipeJsonLd(stHier).recipeCategory, [
+  "Desserts / Puddings & Sweet Porridges",
+  "Mains / Sweet Mains"
+]);
+console.log("MULTI_CAT_NODE_OK");
+"""
+    proc = subprocess.run([node, "-e", script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert "MULTI_CAT_NODE_OK" in proc.stdout

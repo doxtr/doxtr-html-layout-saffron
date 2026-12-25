@@ -4582,4 +4582,69 @@
       grid-template-columns: 1fr;
     }
   }
+
+  /* Subcategory Grouping Bar & Sections (Category Landing Pages) */
+  .saffron-subcat-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0.85rem 0 1.35rem;
+  }
+  .saffron-subcat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 36px;
+    padding: 0.32rem 0.82rem;
+    border-radius: 999px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text);
+    font-family: var(--dd-font-sans, 'Lato', sans-serif);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .saffron-subcat-pill:hover {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
+  }
+  .saffron-subcat-pill.is-active {
+    background-color: var(--dd-primary);
+    border-color: var(--dd-primary);
+    color: var(--dd-on-primary, var(--dd-bg));
+  }
+  .saffron-subcat-section {
+    margin: 0 0 2rem;
+  }
+  .saffron-subcat-section[hidden] {
+    display: none !important;
+  }
+  .saffron-subcat-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem;
+    padding-bottom: 0.38rem;
+    border-bottom: 2px solid color-mix(in oklab, var(--dd-primary) 35%, var(--dd-border));
+    font-family: var(--dd-font-heading, 'Crimson Text', Georgia, serif);
+    font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+    color: var(--dd-text);
+  }
+  .saffron-subcat-count {
+    font-family: var(--dd-font-mono, 'IBM Plex Mono', monospace);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.08rem 0.42rem;
+    border-radius: 999px;
+    background-color: color-mix(in oklab, currentColor 11%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (pointer: coarse) {
+    .saffron-subcat-pill {
+      min-height: 42px;
+    }
+  }
 }

@@ -848,7 +848,7 @@
         return;
       }
       var metaRaw = [
-        rec.course || "",
+        (Array.isArray(rec.courses) && rec.courses.length ? rec.courses.join(" ") : (rec.course || "")),
         rec.cuisine || "",
         Array.isArray(rec.diets) ? rec.diets.join(" ") : "",
         Array.isArray(rec.tags) ? rec.tags.join(" ") : ""
@@ -1074,7 +1074,8 @@
         }
 
         var metaBits = [];
-        if (rec.course) metaBits.push(rec.course);
+        var recCourses = Array.isArray(rec.courses) && rec.courses.length ? rec.courses.filter(Boolean) : (rec.course ? [rec.course] : []);
+        if (recCourses.length) metaBits.push(recCourses.join(" · "));
         if (rec.cuisine) metaBits.push(rec.cuisine);
         if (entry.calories > 0) metaBits.push(entry.calories + " kcal/srv");
         else if (rec.servings_raw) metaBits.push(rec.servings_raw);

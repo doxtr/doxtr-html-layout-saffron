@@ -166,6 +166,7 @@
           rec.searchTerms || "",
           rec.summary,
           rec.course,
+          (rec.courses || []).join(" "),
           rec.cuisine,
           rec.season,
           (rec.diets || []).join(" "),
@@ -201,7 +202,11 @@
       }
     }
 
-    if (f.course && foldText(rec.course) !== foldText(f.course)) return false;
+    if (f.course) {
+      const targetCourse = foldText(f.course);
+      const recCourses = (rec.courses && rec.courses.length ? rec.courses : (rec.course ? [rec.course] : [])).map(foldText);
+      if (recCourses.indexOf(targetCourse) === -1) return false;
+    }
     if (f.cuisine && foldText(rec.cuisine) !== foldText(f.cuisine)) return false;
     if (f.difficulty && foldText(rec.difficulty) !== foldText(f.difficulty)) return false;
     if (f.season && foldText(rec.season) !== foldText(f.season)) return false;
@@ -290,6 +295,9 @@
         searchTerms: el.dataset.searchTerms || "",
         summary: (el.querySelector(".saffron-card-summary") || {}).textContent || "",
         course: el.dataset.course || "",
+        courses: el.dataset.courses
+          ? el.dataset.courses.split("|").filter(Boolean)
+          : (el.dataset.course ? [el.dataset.course] : []),
         cuisine: el.dataset.cuisine || "",
         difficulty: el.dataset.difficulty || "",
         season: el.dataset.season || "",
@@ -600,9 +608,58 @@
     apply(false, false);
   }
 
+  function initSubcategoryBar(barEl) {
+    const scope = barEl.closest("[data-saffron-finder]") || document;
+    const pills = Array.from(barEl.querySelectorAll("[data-saffron-subcat-pill]"));
+    const sections = Array.from(scope.querySelectorAll("[data-saffron-subcat-section]"));
+    if (!pills.length || !sections.length) return;
+
+    function select(key, updateUrl) {
+      const target = String(key || "all").trim().toLowerCase() || "all";
+      const hasMatch =
+        target === "all" ||
+        sections.some((sec) => String(sec.dataset.saffronSubcatSection || "").toLowerCase() === target);
+      const eff = hasMatch ? target : "all";
+      pills.forEach((btn) => {
+        const bKey = String(btn.dataset.saffronSubcatPill || "").toLowerCase();
+        const active = bKey === eff;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      sections.forEach((sec) => {
+        const sKey = String(sec.dataset.saffronSubcatSection || "").toLowerCase();
+        sec.hidden = eff !== "all" && sKey !== eff;
+      });
+      if (updateUrl && typeof window !== "undefined" && window.history && window.history.replaceState) {
+        try {
+          const url = new URL(window.location.href);
+          if (eff === "all") url.searchParams.delete("sub");
+          else url.searchParams.set("sub", eff);
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } catch (_) {}
+      }
+    }
+
+    pills.forEach((btn) => {
+      btn.addEventListener("click", () => select(btn.dataset.saffronSubcatPill || "all", true));
+    });
+
+    if (typeof window !== "undefined") {
+      try {
+        const initial = new URLSearchParams(window.location.search).get("sub");
+        if (initial) {
+          select(initial, false);
+          return;
+        }
+      } catch (_) {}
+    }
+    select("all", false);
+  }
+
   function boot() {
     if (typeof document === "undefined") return;
     document.querySelectorAll("[data-saffron-finder]").forEach(initFinder);
+    document.querySelectorAll("[data-saffron-subcat-bar]").forEach(initSubcategoryBar);
   }
 
   if (typeof document !== "undefined") {
@@ -613,5 +670,5 @@
     }
   }
 
-  return { foldText, matchesRecipe, sortRecipes, initFinder, boot };
+  return { foldText, matchesRecipe, sortRecipes, initFinder, initSubcategoryBar, boot };
 });
