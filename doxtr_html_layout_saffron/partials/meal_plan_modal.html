@@ -2,40 +2,39 @@
   <div class="doxtr-search-dialog-card saffron-plan-card">
     <div class="doxtr-search-dialog-head">
       <div class="saffron-remix-head-copy">
-        <h2 id="saffron-plan-title" class="doxtr-search-dialog-title">Weekly Meal Planner</h2>
-        <p class="saffron-remix-subtitle">Schedule upcoming meals and track weekly &amp; daily calories and macros (saved locally in this browser).</p>
+        <h2 id="saffron-plan-title" class="doxtr-search-dialog-title">{{ saffron_t('plan.title')|e }}</h2>
+        <p class="saffron-remix-subtitle">{{ saffron_t('plan.subtitle')|e }}</p>
       </div>
       <div class="saffron-plan-head-actions">
         <a
           class="saffron-dock-btn saffron-plan-board-link"
           href="{{ pathto('meal-plan')|e }}"
           data-saffron-plan-board-link
-          title="Open full-page overview &amp; cantina menu board"
-        >Menu Board &#8599;</a>
-        <button type="button" class="saffron-dock-btn" data-saffron-plan-close aria-label="Close meal planner">Close</button>
+        >{{ saffron_t('plan.menu_board')|e }}</a>
+        <button type="button" class="saffron-dock-btn" data-saffron-plan-close aria-label="{{ saffron_t('nav.close')|e }}">{{ saffron_t('nav.close')|e }}</button>
       </div>
     </div>
 
     <div class="saffron-plan-toolbar">
       <div class="saffron-plan-week-nav">
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-prev-week aria-label="Previous week">&larr; Prev</button>
-        <strong class="saffron-plan-week-label" data-saffron-plan-week-label>This Week</strong>
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-today-week>This Week</button>
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-next-week aria-label="Next week">Next &rarr;</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-prev-week>{{ saffron_t('plan.prev')|e }}</button>
+        <strong class="saffron-plan-week-label" data-saffron-plan-week-label>{{ saffron_t('plan.this_week')|e }}</strong>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-today-week>{{ saffron_t('plan.this_week')|e }}</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-next-week>{{ saffron_t('plan.next')|e }}</button>
       </div>
       <div class="saffron-plan-week-actions">
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-copy-next title="Copy this week's plan to next week">Copy &rarr; Next Week</button>
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-copy-list title="Copy weekly shopping checklist">Copy List</button>
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-print>Print</button>
-        <button type="button" class="saffron-chip-btn" data-saffron-plan-clear-week>Clear Week</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-copy-next>{{ saffron_t('plan.copy_next')|e }}</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-copy-list>{{ saffron_t('plan.copy_list')|e }}</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-print>{{ saffron_t('plan.print')|e }}</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-plan-clear-week>{{ saffron_t('plan.clear_week')|e }}</button>
       </div>
     </div>
 
     <section class="saffron-plan-nutrition" aria-label="Weekly nutrition summary">
       <div class="saffron-plan-nutr-head">
-        <h3>Weekly &amp; Daily Nutrition</h3>
+        <h3>{{ saffron_t('plan.nutrition_title')|e }}</h3>
         <label class="saffron-plan-target-label">
-          Daily target:
+          {{ saffron_t('plan.daily_target')|e }}
           <input type="text" inputmode="numeric" class="saffron-plan-target-input" data-saffron-plan-kcal-target value="2000" aria-label="Daily calorie target in kcal" />
           <span>kcal</span>
         </label>
@@ -49,7 +48,7 @@
     <form class="saffron-plan-add-form" data-saffron-plan-add-form>
       <div class="saffron-plan-add-grid">
         <div class="saffron-plan-field saffron-plan-field-recipe">
-          <label class="saffron-plan-field-label" for="saffron-plan-recipe-search">Recipe</label>
+          <label class="saffron-plan-field-label" for="saffron-plan-recipe-search">{{ saffron_t('plan.recipe')|e }}</label>
           <div class="saffron-plan-combobox" data-saffron-plan-combobox>
             <input type="hidden" data-saffron-plan-recipe-select value="" />
             <div class="saffron-plan-combo-input-wrap">
@@ -62,7 +61,7 @@
                 aria-autocomplete="list"
                 aria-expanded="false"
                 aria-controls="saffron-plan-recipe-listbox"
-                placeholder="Search recipes by title, ingredient, or tag…"
+                placeholder="{{ saffron_t('plan.recipe_search_placeholder')|e }}"
                 autocomplete="off"
                 spellcheck="false"
               />
@@ -85,34 +84,34 @@
           </div>
         </div>
         <label class="saffron-plan-field saffron-plan-field-day">
-          <span class="saffron-plan-field-label">Day</span>
-          <select class="saffron-finder-select" data-saffron-plan-day-select aria-label="Select day"></select>
+          <span class="saffron-plan-field-label">{{ saffron_t('plan.day')|e }}</span>
+          <select class="saffron-finder-select" data-saffron-plan-day-select aria-label="{{ saffron_t('plan.day')|e }}"></select>
         </label>
         <label class="saffron-plan-field saffron-plan-field-slot">
-          <span class="saffron-plan-field-label">Meal</span>
-          <select class="saffron-finder-select" data-saffron-plan-slot-select aria-label="Select meal slot">
-            <option value="breakfast">Breakfast</option>
-            <option value="lunch">Lunch</option>
-            <option value="dinner" selected>Dinner</option>
-            <option value="snack">Snack</option>
+          <span class="saffron-plan-field-label">{{ saffron_t('plan.meal')|e }}</span>
+          <select class="saffron-finder-select" data-saffron-plan-slot-select aria-label="{{ saffron_t('plan.meal')|e }}">
+            <option value="breakfast">{{ saffron_t('meal_slots.breakfast')|e }}</option>
+            <option value="lunch">{{ saffron_t('meal_slots.lunch')|e }}</option>
+            <option value="dinner" selected>{{ saffron_t('meal_slots.dinner')|e }}</option>
+            <option value="snack">{{ saffron_t('meal_slots.snack')|e }}</option>
           </select>
         </label>
         <label class="saffron-plan-field saffron-plan-field-servings">
-          <span class="saffron-plan-field-label">Servings</span>
-          <input type="text" inputmode="decimal" class="saffron-finder-input saffron-plan-serv-add" data-saffron-plan-servings value="1" placeholder="1" aria-label="Servings to eat" />
+          <span class="saffron-plan-field-label">{{ saffron_t('plan.servings')|e }}</span>
+          <input type="text" inputmode="decimal" class="saffron-finder-input saffron-plan-serv-add" data-saffron-plan-servings value="1" placeholder="1" aria-label="{{ saffron_t('plan.servings')|e }}" />
         </label>
         <label class="saffron-plan-field saffron-plan-field-note">
-          <span class="saffron-plan-field-label">Note</span>
-          <input type="text" class="saffron-finder-input" data-saffron-plan-note placeholder="e.g. leftovers" aria-label="Optional meal note" />
+          <span class="saffron-plan-field-label">{{ saffron_t('plan.note')|e }}</span>
+          <input type="text" class="saffron-finder-input" data-saffron-plan-note placeholder="{{ saffron_t('plan.note_placeholder')|e }}" aria-label="{{ saffron_t('plan.note')|e }}" />
         </label>
         <div class="saffron-plan-field saffron-plan-field-submit">
-          <button type="submit" class="saffron-remix-primary-btn saffron-plan-add-btn">+ Add</button>
+          <button type="submit" class="saffron-remix-primary-btn saffron-plan-add-btn">{{ saffron_t('plan.add')|e }}</button>
         </div>
       </div>
       <div class="saffron-plan-add-meta">
         <label class="saffron-plan-show-excl">
           <input type="checkbox" data-saffron-plan-show-excluded />
-          <span>Show excluded recipes too</span>
+          <span>{{ saffron_t('plan.show_excluded')|e }}</span>
         </label>
         <span class="saffron-plan-excl-hint" data-saffron-plan-excl-hint></span>
         <span class="saffron-remix-status" data-saffron-plan-status role="status" aria-live="polite"></span>

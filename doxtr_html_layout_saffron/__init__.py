@@ -27,7 +27,29 @@ from .navigation import (
 )
 from .search_index import SearchIndexBuilder, extract_article_html
 
-__version__ = "0.8.0"
+try:
+    from doxtr_theme_saffron.i18n import (
+        LANGUAGE_META as _LANGUAGE_META,
+        SUPPORTED_LANGUAGES as _SUPPORTED_LANGUAGES,
+        export_js_i18n_payload as _export_js_i18n_payload,
+        normalize_lang as _normalize_lang,
+        t as _i18n_t,
+    )
+except Exception:  # pragma: no cover - standalone fallback without theme package
+    _SUPPORTED_LANGUAGES = ("en",)
+    _LANGUAGE_META = {"en": {"code": "en", "name": "English", "native": "English", "short": "EN"}}
+
+    def _normalize_lang(raw: str | None, *, fallback: str = "en") -> str:
+        return "en"
+
+    def _i18n_t(lang: str | None, key: str, default: str | None = None, **kwargs: Any) -> str:
+        val = default if default is not None else key
+        return val.format(**kwargs) if kwargs else val
+
+    def _export_js_i18n_payload(lang: str | None = None) -> dict[str, Any]:
+        return {"lang": "en", "supportedLanguages": list(_LANGUAGE_META.values()), "messages": {}, "thesaurus": {}}
+
+__version__ = "0.9.0"
 
 logger = logging.getLogger(__name__)
 
@@ -152,8 +174,10 @@ def resolve_header_tools(
     if not label and isinstance(theme_opts, dict) and "header_tools_menu_label" in theme_opts:
         if user_option_keys is None or "header_tools_menu_label" in user_option_keys:
             label = str(theme_opts.get("header_tools_menu_label") or "").strip()
+    if not label and user_option_keys is not None and "header_tools_menu_label" in user_option_keys:
+        label = str(ctx.get("theme_header_tools_menu_label") or "").strip()
     if not label:
-        label = str(ctx.get("theme_header_tools_menu_label") or "").strip() or "Tools"
+        label = _i18n_t(_normalize_lang(getattr(config, "language", None)), "nav.tools")
 
     return direct_list, menu_list, label
 
@@ -197,11 +221,39 @@ def _get_collector(app: Any) -> SearchIndexBuilder:
     return collector
 
 
+def _active_lang(app: Any) -> str:
+    return _normalize_lang(getattr(getattr(app, "config", None), "language", None))
+
+
+def _resolve_language_list(config: Any) -> list[dict[str, str]]:
+    raw = getattr(config, "doxtr_theme_saffron_languages", None) or []
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in raw:
+        if isinstance(item, dict):
+            code = _normalize_lang(item.get("code"), fallback="")
+            if not code or code in seen:
+                continue
+            seen.add(code)
+            meta = dict(_LANGUAGE_META.get(code, {"code": code, "name": code.upper(), "native": code.upper(), "short": code.upper()}))
+            for k in ("name", "native", "short"):
+                if item.get(k):
+                    meta[k] = str(item[k])
+            out.append(meta)
+        else:
+            code = str(item or "").strip().lower()
+            if code in _LANGUAGE_META and code not in seen:
+                seen.add(code)
+                out.append(dict(_LANGUAGE_META[code]))
+    return out
+
+
 def _on_builder_inited(app: Any) -> None:
     if not _is_saffron_html_active(app):
         return
     if _has_sphinx_needs(app):
         app.add_css_file("doxtr-saffron-needs.css", priority=875)
+    app.add_js_file("doxtr-saffron-i18n.js", priority=605)
     if not getattr(app, "_doxtr_nav_js_added", False):
         app.add_js_file("doxtr-nav.js", priority=610)
         app._doxtr_nav_js_added = True
@@ -302,6 +354,30 @@ def _inject_page_context(
         "saffron_public_base_url",
         str(getattr(app.config, "doxtr_theme_saffron_public_base_url", "") or "").strip().rstrip("/"),
     )
+    lang = _active_lang(app)
+    context["saffron_lang"] = lang
+    context["saffron_t"] = lambda key, default=None, **kw: _i18n_t(lang, key, default=default, **kw)
+    lang_list = _resolve_language_list(app.config)
+    context["saffron_languages"] = lang_list
+    url_pat = str(getattr(app.config, "doxtr_theme_saffron_language_url_pattern", "../{lang}/{pagename}.html") or "../{lang}/{pagename}.html")
+    depth_prefix = "../" * pagename.count("/")
+    lang_links: list[dict[str, Any]] = []
+    pub_base = str(context.get("saffron_public_base_url") or "").strip().rstrip("/")
+    site_root_base = re.sub(r"/(?:en|de|fr|it|es|mt)$", "", pub_base) if pub_base else ""
+    hreflang_tags: list[str] = []
+    for meta in lang_list:
+        lcode = meta["code"]
+        rel_href = f"{depth_prefix}{url_pat.format(lang=lcode, pagename=pagename)}"
+        lang_links.append({**meta, "href": rel_href, "active": lcode == lang})
+        if site_root_base:
+            abs_href = f"{site_root_base}/{lcode}/{pagename}.html"
+            hreflang_tags.append(f'<link rel="alternate" hreflang="{lcode}" href="{abs_href}" />')
+    if site_root_base and any(m["code"] == "en" for m in lang_list):
+        hreflang_tags.append(f'<link rel="alternate" hreflang="x-default" href="{site_root_base}/en/{pagename}.html" />')
+    context["saffron_language_links"] = lang_links
+    if hreflang_tags:
+        existing_meta = str(context.get("metatags", "") or "")
+        context["metatags"] = existing_meta + "\n" + "\n".join(hreflang_tags) + "\n"
 
     if pagename not in _SKIP_SEARCH_STEMS:
         body = context.get("body") or ""
@@ -319,16 +395,29 @@ def _collect_extra_pages(app: Any) -> list[tuple[str, dict[str, Any], str]]:
     builder_name = str(getattr(getattr(app, "builder", None), "name", "") or "").lower()
     if builder_name == "singlehtml":
         return []
+    lang = _active_lang(app)
     return [
         (
             "meal-plan",
             {
-                "title": "Meal Plan Overview",
+                "title": _i18n_t(lang, "board.page_title"),
                 "saffron_full_bleed_page": True,
             },
             "meal_plan.html",
         )
     ]
+
+
+def _write_i18n_bundle(app: Any, static_dir: Path) -> None:
+    """Emit ``_static/doxtr-saffron-i18n.js`` with UI messages and culinary thesaurus."""
+    static_dir.mkdir(parents=True, exist_ok=True)
+    lang = _active_lang(app)
+    payload = _export_js_i18n_payload(lang)
+    json_text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    (static_dir / "doxtr-saffron-i18n.js").write_text(
+        f"window.__DOXTR_SAFFRON_I18N__ = {json_text};\n",
+        encoding="utf-8",
+    )
 
 
 def _write_recipes_index(app: Any, static_dir: Path) -> None:
@@ -362,6 +451,7 @@ def _on_build_finished(app: Any, exception: Exception | None) -> None:
         return
     builder_name = str(getattr(getattr(app, "builder", None), "name", "") or "").lower()
     if builder_name == "singlehtml":
+        _write_i18n_bundle(app, outdir / "_static")
         _write_recipes_index(app, outdir / "_static")
         return
 
@@ -388,7 +478,24 @@ def _on_build_finished(app: Any, exception: Exception | None) -> None:
                     docname, unescape(page_title or docname), article_html
                 )
 
+        # Enrich search index with multilingual recipe alternate names, localized titles & concepts
+        store = getattr(getattr(app, "env", None), "doxtr_saffron_recipes", None) or {}
+        for docname, rec_list in store.items():
+            extra_terms: list[str] = []
+            for rec in rec_list or ():
+                if rec.get("localized_name"):
+                    extra_terms.append(str(rec["localized_name"]))
+                extra_terms.extend(str(a) for a in (rec.get("alternate_names") or ()) if a)
+                extra_terms.extend(str(st) for st in (rec.get("search_terms") or ()) if st)
+            if extra_terms and docname in collector.pages:
+                recs = collector.pages[docname]
+                if isinstance(recs, list) and recs:
+                    recs[0].extra_text = " ".join(extra_terms)
+                elif hasattr(recs, "extra_text"):
+                    recs.extra_text = " ".join(extra_terms)
+
         collector.write_outputs(outdir / "_static")
+        _write_i18n_bundle(app, outdir / "_static")
         _write_recipes_index(app, outdir / "_static")
         sw_src = THEME_DIR / "static" / "doxtr-saffron-sw.js"
         if sw_src.is_file():
@@ -423,6 +530,8 @@ def setup(app: Any) -> dict[str, Any]:
     add_config_value_if_missing(app, "doxtr_theme_saffron_header_direct_tools", None, "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_header_menu_tools", None, "html")
     add_config_value_if_missing(app, "doxtr_theme_saffron_header_tools_menu_label", "", "html")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_languages", [], "env")
+    add_config_value_if_missing(app, "doxtr_theme_saffron_language_url_pattern", "../{lang}/{pagename}.html", "html")
 
     app.add_html_theme("doxtr_saffron", str(THEME_DIR))
     app.add_html_theme("doxtr_html_layout_saffron", str(THEME_DIR))

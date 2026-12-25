@@ -1,6 +1,6 @@
 {%- extends "doxtr_html_layout_core/layout.html" -%}
 
-{%- block body_tag %}<body class="doxtr-body doxtr-saffron-body" data-doxtr-brand="{{ doxtr_active_brand|default('saffron')|e }}" data-saffron-root="{{ pathto('', 1)|e }}" data-saffron-pagename="{{ pagename|e }}" data-saffron-contribute-url="{{ saffron_contribute_url|default('')|e }}" data-saffron-contribute-branch="{{ saffron_contribute_branch|default('main')|e }}" data-saffron-contribute-dir="{{ saffron_contribute_dir|default('source')|e }}" data-saffron-kitchen-connect="{{ 'true' if saffron_kitchen_connect else 'false' }}" data-saffron-public-base-url="{{ saffron_public_base_url|default('')|e }}">{% endblock -%}
+{%- block body_tag %}<body class="doxtr-body doxtr-saffron-body" data-doxtr-brand="{{ doxtr_active_brand|default('saffron')|e }}" data-saffron-lang="{{ saffron_lang|default('en')|e }}" data-saffron-root="{{ pathto('', 1)|e }}" data-saffron-pagename="{{ pagename|e }}" data-saffron-contribute-url="{{ saffron_contribute_url|default('')|e }}" data-saffron-contribute-branch="{{ saffron_contribute_branch|default('main')|e }}" data-saffron-contribute-dir="{{ saffron_contribute_dir|default('source')|e }}" data-saffron-kitchen-connect="{{ 'true' if saffron_kitchen_connect else 'false' }}" data-saffron-public-base-url="{{ saffron_public_base_url|default('')|e }}">{% endblock -%}
 
 {%- block footer %}
 {{ super() }}

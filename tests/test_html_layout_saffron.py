@@ -1095,3 +1095,85 @@ console.log("BOARD_VIEW_MODEL_OK");
 """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert "BOARD_VIEW_MODEL_OK" in proc.stdout
+
+
+def test_multilingual_nav_language_switcher_hreflang_and_search_folding(tmp_path: Path) -> None:
+    from doxtr_html_layout_saffron.search_index import fold_token_variants
+
+    assert "hobz" in fold_token_variants("Ħobż")
+    assert "hobz" in fold_token_variants("ħobż")
+
+    src = tmp_path / "src_ml"
+    src.mkdir()
+    (src / "conf.py").write_text(
+        "\n".join(
+            [
+                "project = 'MultiTest'",
+                "language = 'de'",
+                "extensions = ['doxtr_theme_saffron', 'doxtr_html_layout_saffron']",
+                "doxtr_theme_saffron_languages = ['en', 'de', 'fr', 'it', 'es', 'mt']",
+                "doxtr_theme_saffron_public_base_url = 'https://example.org/de'",
+                "html_theme = 'doxtr_saffron'",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text("Start\n=====\n\nHallo Welt.\n", encoding="utf-8")
+    out = tmp_path / "out_de"
+    Sphinx(src, src, out, tmp_path / "dt_ml", buildername="html").build(force_all=True)
+
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert ">Rezepte<" in html
+    assert ">Werkzeuge<" in html
+    assert 'data-saffron-lang="de"' in html
+    assert 'data-saffron-lang-menu' in html
+    assert 'href="../mt/index.html"' in html
+    assert 'hreflang="mt" href="https://example.org/mt/index.html"' in html
+    assert 'hreflang="x-default" href="https://example.org/en/index.html"' in html
+    assert (out / "_static" / "doxtr-saffron-i18n.js").is_file()
+    i18n_js = (out / "_static" / "doxtr-saffron-i18n.js").read_text(encoding="utf-8")
+    assert "window.__DOXTR_SAFFRON_I18N__" in i18n_js
+    assert '"hobz"' in i18n_js
+    assert '"brot"' in i18n_js
+
+    # Verify JS cross-lingual finder & excluded-food matching via node
+    static_dir = Path(__file__).resolve().parent.parent / "doxtr_html_layout_saffron" / "static"
+    finder_js = static_dir / "doxtr-recipe-finder.js"
+    planner_js = static_dir / "doxtr-meal-planner.js"
+    script = f"""
+const assert = require("assert");
+const fs = require("fs");
+global.window = {{}};
+eval(fs.readFileSync({json.dumps(str(out / '_static' / 'doxtr-saffron-i18n.js'))}, "utf8"));
+const finder = require({json.dumps(str(finder_js))});
+const mp = require({json.dumps(str(planner_js))});
+global.window.DoxtrMealPlanner = mp;
+
+const hobz = {{
+  title: "Ħobż tal-Malti",
+  localizedName: "Maltesisches Sauerteigbrot",
+  alternateNames: ["Maltese Sourdough Bread"],
+  searchTerms: "hobz tal malti maltese bread brot pain pane pan",
+  summary: "Crusty hearth loaf",
+  course: "bread & baking",
+  cuisine: "maltese",
+  ingredients: ["500 g bread flour"],
+  tags: ["sourdough"],
+  allergens: ["gluten"]
+}};
+assert.strictEqual(finder.foldText("Ħobż tal-Malti"), "hobz tal malti");
+assert.strictEqual(finder.matchesRecipe(hobz, {{ query: "Brot" }}), true);
+assert.strictEqual(finder.matchesRecipe(hobz, {{ query: "hobz tal malti" }}), true);
+assert.strictEqual(finder.matchesRecipe(hobz, {{ query: "maltese bread" }}), true);
+assert.strictEqual(finder.matchesRecipe({{ title: "Hildabrötchen", ingredients: ["100 g almonds"], tags: [], allergens: ["nuts"] }}, {{ excludeFoods: "Mandeln" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Charred Broccolini", ingredients: ["30 g geröstete Mandelstifte"], tags: [], allergens: ["nuts"] }}, {{ excludeFoods: "Mandeln" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Dark Chocolate Torte", ingredients: ["100 ml panna fresca", "40 g almond flour"], tags: ["dessert"], allergens: ["nuts"] }}, {{ query: "Brot" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Butternut Velouté", ingredients: ["1 l brodo vegetale"], tags: ["soup"], allergens: [] }}, {{ query: "Brot" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Hildabrötchen", ingredients: ["750 g flour"], tags: ["cookies"], allergens: ["gluten"] }}, {{ query: "Brot" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Stew", ingredients: ["1 l broth"], tags: [], allergens: [] }}, {{ query: "Brot" }}), false);
+assert.strictEqual(finder.matchesRecipe({{ title: "Baslerbrot", ingredients: ["500 g Halbweissmehl"], tags: ["swiss"], allergens: ["gluten"] }}, {{ query: "Brot" }}), true);
+assert.strictEqual(finder.matchesRecipe({{ title: "Baslerbrot", ingredients: ["500 g Halbweissmehl"], tags: ["swiss"], allergens: ["gluten"] }}, {{ query: "bread" }}), true);
+console.log("JS_MULTILINGUAL_OK");
+"""
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert "JS_MULTILINGUAL_OK" in proc.stdout

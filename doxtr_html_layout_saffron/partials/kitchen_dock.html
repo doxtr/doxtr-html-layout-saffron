@@ -1,78 +1,78 @@
 <aside id="doxtr-timer-dock" class="saffron-timer-dock" aria-label="Active kitchen timers" hidden>
   <div class="saffron-dock-head">
     <div class="saffron-dock-title-wrap">
-      <strong class="saffron-dock-title">Kitchen Timers</strong>
-      <span class="saffron-dock-count" data-saffron-timer-dock-count>No timers</span>
+      <strong class="saffron-dock-title">{{ saffron_t('timers.title')|e }}</strong>
+      <span class="saffron-dock-count" data-saffron-timer-dock-count>{{ saffron_t('timers.none')|e }}</span>
     </div>
     <div class="saffron-dock-head-actions">
-      <button type="button" class="saffron-dock-btn" data-saffron-timer-clear-done title="Dismiss finished timers">Clear Done</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-clear-done>{{ saffron_t('timers.clear_done')|e }}</button>
       <button type="button" class="saffron-dock-btn" data-saffron-timer-dock-close aria-label="Minimize timer dock">_</button>
     </div>
   </div>
   <div class="saffron-dock-alarm-banner" data-saffron-timer-alarm-banner hidden>
-    <span class="saffron-dock-alarm-text" data-saffron-timer-alarm-text>🔔 Timer finished!</span>
-    <button type="button" class="saffron-dock-btn is-alarm-stop" data-saffron-timer-stop-alarm>Stop Alarm</button>
+    <span class="saffron-dock-alarm-text" data-saffron-timer-alarm-text>🔔 {{ saffron_t('timers.finished')|e }}</span>
+    <button type="button" class="saffron-dock-btn is-alarm-stop" data-saffron-timer-stop-alarm>{{ saffron_t('timers.stop_alarm')|e }}</button>
   </div>
   <div class="saffron-dock-list" data-saffron-timer-list></div>
   <form class="saffron-dock-add" data-saffron-timer-custom-form>
-    <input type="text" class="saffron-dock-input" data-saffron-timer-custom-label placeholder="Label (e.g. Pasta water)" aria-label="Custom timer label" />
-    <input type="text" inputmode="decimal" class="saffron-dock-input saffron-dock-min" data-saffron-timer-custom-minutes placeholder="min" aria-label="Duration in minutes" />
-    <button type="submit" class="saffron-dock-btn is-primary">+ Start</button>
+    <input type="text" class="saffron-dock-input" data-saffron-timer-custom-label placeholder="{{ saffron_t('timers.label_placeholder')|e }}" aria-label="{{ saffron_t('timers.label_placeholder')|e }}" />
+    <input type="text" inputmode="decimal" class="saffron-dock-input saffron-dock-min" data-saffron-timer-custom-minutes placeholder="{{ saffron_t('timers.min_placeholder')|e }}" aria-label="{{ saffron_t('timers.min_placeholder')|e }}" />
+    <button type="submit" class="saffron-dock-btn is-primary">{{ saffron_t('timers.start')|e }}</button>
   </form>
   <div class="saffron-dock-footer">
     <div class="saffron-dock-controls">
-      <button type="button" class="saffron-dock-btn is-active" data-saffron-timer-sound-toggle aria-pressed="true">🔊 Sound On</button>
+      <button type="button" class="saffron-dock-btn is-active" data-saffron-timer-sound-toggle aria-pressed="true">🔊 {{ saffron_t('timers.sound_on')|e }}</button>
       <select class="saffron-dock-select" data-saffron-timer-tone aria-label="Alarm sound">
-        <option value="alarm">Kitchen Alarm</option>
-        <option value="bell">Kitchen Bell</option>
-        <option value="chime">Gentle Chime</option>
+        <option value="alarm">{{ saffron_t('timers.tone_alarm')|e }}</option>
+        <option value="bell">{{ saffron_t('timers.tone_bell')|e }}</option>
+        <option value="chime">{{ saffron_t('timers.tone_chime')|e }}</option>
       </select>
-      <button type="button" class="saffron-dock-btn" data-saffron-timer-sound-test title="Preview alarm sound">Test</button>
-      <button type="button" class="saffron-dock-btn" data-saffron-timer-notify-btn>Enable Browser Alerts</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-sound-test>{{ saffron_t('timers.test')|e }}</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-timer-notify-btn>{{ saffron_t('timers.enable_alerts')|e }}</button>
     </div>
-    <span class="saffron-dock-note">Persists across pages &amp; tabs. For alerts when the browser is closed, click <strong>Alarm (.ics)</strong>.</span>
+    <span class="saffron-dock-note">{{ saffron_t('timers.alerts_note')|e }}</span>
   </div>
 </aside>
 
 <dialog id="doxtr-mix-modal" class="doxtr-search-modal saffron-mix-modal" aria-labelledby="saffron-mix-title">
   <div class="doxtr-search-dialog-card saffron-mix-card">
     <div class="doxtr-search-dialog-head">
-      <h2 id="saffron-mix-title" class="doxtr-search-dialog-title">Mix Bowl Nutrition Calculator</h2>
-      <button type="button" class="saffron-dock-btn" data-saffron-mix-close aria-label="Close Mix Bowl calculator">Close</button>
+      <h2 id="saffron-mix-title" class="doxtr-search-dialog-title">{{ saffron_t('mix.title')|e }}</h2>
+      <button type="button" class="saffron-dock-btn" data-saffron-mix-close aria-label="{{ saffron_t('nav.close')|e }}">{{ saffron_t('nav.close')|e }}</button>
     </div>
-    <p class="saffron-mix-intro">Combine multiple dishes or custom components mixed together, then enter how many grams you ate.</p>
+    <p class="saffron-mix-intro">{{ saffron_t('mix.intro')|e }}</p>
 
     <div class="saffron-mix-add-row">
-      <select class="saffron-finder-select" data-saffron-mix-recipe-select aria-label="Choose a recipe to add">
-        <option value="">Choose a cookbook recipe…</option>
+      <select class="saffron-finder-select" data-saffron-mix-recipe-select aria-label="{{ saffron_t('mix.choose_recipe')|e }}">
+        <option value="">{{ saffron_t('mix.choose_recipe')|e }}</option>
       </select>
-      <button type="button" class="saffron-chip-btn" data-saffron-mix-add-recipe>+ Add Recipe</button>
-      <button type="button" class="saffron-chip-btn" data-saffron-mix-demo>Load Demo (500 g + 375 g)</button>
-      <button type="button" class="saffron-chip-btn" data-saffron-mix-clear>Clear</button>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-add-recipe>{{ saffron_t('mix.add_recipe')|e }}</button>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-demo>{{ saffron_t('mix.load_demo')|e }}</button>
+      <button type="button" class="saffron-chip-btn" data-saffron-mix-clear>{{ saffron_t('mix.clear')|e }}</button>
     </div>
 
     <div class="saffron-mix-items" data-saffron-mix-items></div>
 
     <details class="saffron-mix-custom-details">
-      <summary>+ Add custom component (e.g. cooked pasta, sauce, rice)</summary>
+      <summary>{{ saffron_t('mix.add_custom')|e }}</summary>
       <form class="saffron-mix-custom-form" data-saffron-mix-custom-form>
-        <input type="text" class="saffron-finder-input" data-saffron-mix-c-name placeholder="Component name" aria-label="Component name" required />
-        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-weight placeholder="Weight (g)" aria-label="Weight in grams" required />
-        <select class="saffron-finder-select" data-saffron-mix-c-basis aria-label="Nutrient basis">
-          <option value="total">Whole component</option>
-          <option value="per_100g">Per 100 g</option>
+        <input type="text" class="saffron-finder-input" data-saffron-mix-c-name placeholder="{{ saffron_t('mix.comp_name')|e }}" aria-label="{{ saffron_t('mix.comp_name')|e }}" required />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-weight placeholder="{{ saffron_t('mix.comp_weight')|e }}" aria-label="{{ saffron_t('mix.comp_weight')|e }}" required />
+        <select class="saffron-finder-select" data-saffron-mix-c-basis aria-label="Basis">
+          <option value="total">{{ saffron_t('mix.basis_total')|e }}</option>
+          <option value="per_100g">{{ saffron_t('mix.basis_100g')|e }}</option>
         </select>
-        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-kcal placeholder="kcal" aria-label="Calories kcal" />
-        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-protein placeholder="Protein (g)" aria-label="Protein grams" />
-        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-carbs placeholder="Carbs (g)" aria-label="Carbs grams" />
-        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-fat placeholder="Fat (g)" aria-label="Fat grams" />
-        <button type="submit" class="doxtr-btn">Add</button>
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-kcal placeholder="kcal" aria-label="kcal" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-protein placeholder="{{ saffron_t('nutrients.proteinContent')|e }} (g)" aria-label="{{ saffron_t('nutrients.proteinContent')|e }}" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-carbs placeholder="{{ saffron_t('nutrients.carbohydrateContent')|e }} (g)" aria-label="{{ saffron_t('nutrients.carbohydrateContent')|e }}" />
+        <input type="text" inputmode="decimal" class="saffron-finder-input" data-saffron-mix-c-fat placeholder="{{ saffron_t('nutrients.fatContent')|e }} (g)" aria-label="{{ saffron_t('nutrients.fatContent')|e }}" />
+        <button type="submit" class="doxtr-btn">{{ saffron_t('mix.add')|e }}</button>
       </form>
     </details>
 
     <div class="saffron-nutr-calc saffron-mix-eaten-bar">
       <label class="saffron-nutr-field">
-        <span>How many grams did you eat?</span>
+        <span>{{ saffron_t('mix.eaten_label')|e }}</span>
         <span class="saffron-comp-input-wrap">
           <input type="text" inputmode="decimal" class="saffron-nutr-input" data-saffron-mix-eaten value="135" aria-label="Grams eaten from Mix Bowl" />
           <span class="saffron-nutr-unit">g</span>

@@ -9,8 +9,8 @@
   {%- if _is_menu %} role="menuitem"{% endif %}
   data-saffron-timer-tray-toggle
   aria-controls="doxtr-timer-dock"
-  aria-label="Open kitchen timers"
-  title="Kitchen Timers (persists across recipes &amp; tabs)"
+  aria-label="{{ saffron_t('tools.timers_aria')|e }}"
+  title="{{ saffron_t('tools.timers_title')|e }} ({{ saffron_t('tools.timers_desc')|e }})"
 >
   <span class="saffron-tool-icon" aria-hidden="true">
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -18,10 +18,10 @@
       <path d="M10 7.5V11l2.4 1.6M7.5 2.5h5M10 2.5v2"/>
     </svg>
   </span>
-  <span class="saffron-tool-short-label">Timers</span>
+  <span class="saffron-tool-short-label">{{ saffron_t('tools.timers_short')|e }}</span>
   <span class="saffron-tool-menu-body">
-    <span class="saffron-tool-menu-title">Kitchen Timers</span>
-    <span class="saffron-tool-menu-desc">Persists across recipes</span>
+    <span class="saffron-tool-menu-title">{{ saffron_t('tools.timers_title')|e }}</span>
+    <span class="saffron-tool-menu-desc">{{ saffron_t('tools.timers_desc')|e }}</span>
   </span>
   <span class="saffron-header-badge" data-saffron-timer-badge hidden>0</span>
 </button>
@@ -34,8 +34,8 @@
   {%- if _is_menu %} role="menuitem"{% endif %}
   data-saffron-open-meal-plan
   aria-controls="doxtr-meal-plan-modal"
-  aria-label="Open weekly meal planner"
-  title="Weekly Meal Planner &amp; Nutrition Totals"
+  aria-label="{{ saffron_t('tools.plan_aria')|e }}"
+  title="{{ saffron_t('tools.plan_title')|e }}"
 >
   <span class="saffron-tool-icon" aria-hidden="true">
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -43,10 +43,10 @@
       <path d="M6.5 2.5v3.2M13.5 2.5v3.2M2.8 8.3h14.4M6.8 11.8h2M11.2 11.8h2M6.8 14.6h2"/>
     </svg>
   </span>
-  <span class="saffron-tool-short-label">Plan</span>
+  <span class="saffron-tool-short-label">{{ saffron_t('tools.plan_short')|e }}</span>
   <span class="saffron-tool-menu-body">
-    <span class="saffron-tool-menu-title">Weekly Meal Plan</span>
-    <span class="saffron-tool-menu-desc">Schedule meals &amp; totals</span>
+    <span class="saffron-tool-menu-title">{{ saffron_t('tools.plan_title')|e }}</span>
+    <span class="saffron-tool-menu-desc">{{ saffron_t('tools.plan_desc')|e }}</span>
   </span>
   <span class="saffron-header-badge" data-saffron-plan-badge hidden>0</span>
 </button>
@@ -59,8 +59,8 @@
   {%- if _is_menu %} role="menuitem"{% endif %}
   data-saffron-open-mix
   aria-controls="doxtr-mix-modal"
-  aria-label="Open Mix Bowl nutrition calculator"
-  title="Mix Bowl Nutrition Calculator"
+  aria-label="{{ saffron_t('tools.mix_aria')|e }}"
+  title="{{ saffron_t('tools.mix_title')|e }}"
 >
   <span class="saffron-tool-icon" aria-hidden="true">
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -70,10 +70,10 @@
       <path d="M6.5 16.5h7"/>
     </svg>
   </span>
-  <span class="saffron-tool-short-label">Mix</span>
+  <span class="saffron-tool-short-label">{{ saffron_t('tools.mix_short')|e }}</span>
   <span class="saffron-tool-menu-body">
-    <span class="saffron-tool-menu-title">Mix Bowl Calculator</span>
-    <span class="saffron-tool-menu-desc">Combined dish nutrition</span>
+    <span class="saffron-tool-menu-title">{{ saffron_t('tools.mix_title')|e }}</span>
+    <span class="saffron-tool-menu-desc">{{ saffron_t('tools.mix_desc')|e }}</span>
   </span>
   <span class="saffron-header-badge" data-saffron-mix-badge hidden>0</span>
 </button>
@@ -86,8 +86,8 @@
   {%- if _is_menu %} role="menuitem"{% endif %}
   data-saffron-open-remix
   aria-controls="doxtr-remix-modal"
-  aria-label="Create, import, or remix a recipe"
-  title="Remix, Import, or Create Recipe (.jsonld)"
+  aria-label="{{ saffron_t('tools.remix_aria')|e }}"
+  title="{{ saffron_t('tools.remix_title')|e }}"
 >
   <span class="saffron-tool-icon" aria-hidden="true">
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -95,10 +95,10 @@
       <path d="m11 5.4 3.6 3.6"/>
     </svg>
   </span>
-  <span class="saffron-tool-short-label">Remix</span>
+  <span class="saffron-tool-short-label">{{ saffron_t('tools.remix_short')|e }}</span>
   <span class="saffron-tool-menu-body">
-    <span class="saffron-tool-menu-title">Remix / Create Recipe</span>
-    <span class="saffron-tool-menu-desc">Draft or import .jsonld</span>
+    <span class="saffron-tool-menu-title">{{ saffron_t('tools.remix_title')|e }}</span>
+    <span class="saffron-tool-menu-desc">{{ saffron_t('tools.remix_desc')|e }}</span>
   </span>
 </button>
 {%- elif tool_id == 'kitchen' and saffron_kitchen_connect -%}
@@ -110,8 +110,8 @@
   {%- if _is_menu %} role="menuitem"{% endif %}
   data-saffron-open-kitchen-connect
   aria-controls="doxtr-kitchen-connect-modal"
-  aria-label="My Kitchen settings and browser-saved recipes"
-  title="My Kitchen (Home Pi Bridge &amp; Local Favorites)"
+  aria-label="{{ saffron_t('tools.kitchen_aria')|e }}"
+  title="{{ saffron_t('tools.kitchen_title')|e }}"
 >
   <span class="saffron-tool-icon" aria-hidden="true">
     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -120,10 +120,10 @@
       <path d="M8.5 16.5v-4.2h3v4.2"/>
     </svg>
   </span>
-  <span class="saffron-tool-short-label">Kitchen</span>
+  <span class="saffron-tool-short-label">{{ saffron_t('tools.kitchen_short')|e }}</span>
   <span class="saffron-tool-menu-body">
-    <span class="saffron-tool-menu-title">My Kitchen</span>
-    <span class="saffron-tool-menu-desc">Home server &amp; favorites</span>
+    <span class="saffron-tool-menu-title">{{ saffron_t('tools.kitchen_title')|e }}</span>
+    <span class="saffron-tool-menu-desc">{{ saffron_t('tools.kitchen_desc')|e }}</span>
   </span>
 </button>
 {%- endif -%}
@@ -131,7 +131,7 @@
 {%- set _direct_tools = saffron_header_direct_tools if saffron_header_direct_tools is defined else ['timers', 'plan'] -%}
 {%- set _default_menu = ['mix', 'remix', 'kitchen'] if saffron_kitchen_connect else ['mix', 'remix'] -%}
 {%- set _menu_tools = saffron_header_menu_tools if saffron_header_menu_tools is defined else _default_menu -%}
-{%- set _tools_label = saffron_header_tools_menu_label|default('Tools') -%}
+{%- set _tools_label = saffron_header_tools_menu_label|default(saffron_t('nav.tools')) -%}
 <header class="doxtr-header doxtr-saffron-header">
   <div class="doxtr-header-inner">
     <div class="doxtr-header-start">
@@ -197,14 +197,14 @@
       class="doxtr-top-links"
       data-doxtr-top-nav
       data-doxtr-nav-kind="{{ doxtr_top_nav_kind|default('chapter')|e }}"
-      aria-label="Primary navigation"
+      aria-label="{{ saffron_t('nav.primary_nav')|e }}"
     >
       <div class="doxtr-top-links-list" data-doxtr-top-nav-list>
         <a
           class="doxtr-top-nav-home{% if pagename == root_doc %} is-active{% endif %}"
           href="{{ pathto(root_doc)|e }}"
           {%- if pagename == root_doc %} aria-current="page"{% endif -%}
-        >Recipes</a>
+        >{{ saffron_t('nav.recipes')|e }}</a>
         {%- for item in doxtr_top_nav_items|default([]) %}
         <a
           class="doxtr-top-nav-item{% if item.active %} is-active{% endif %}"
@@ -223,9 +223,9 @@
           aria-expanded="false"
           aria-haspopup="menu"
           aria-controls="doxtr-top-nav-overflow-menu"
-          aria-label="More navigation items"
+          aria-label="{{ saffron_t('nav.more')|e }}"
         >
-          <span>More</span>
+          <span>{{ saffron_t('nav.more')|e }}</span>
           <span class="doxtr-caret" aria-hidden="true">&#9662;</span>
         </button>
         <div
@@ -290,8 +290,8 @@
               </svg>
             </span>
             <span class="saffron-tool-menu-body">
-              <span class="saffron-tool-menu-title">Menu Board</span>
-              <span class="saffron-tool-menu-desc">Full-page &amp; display overview</span>
+              <span class="saffron-tool-menu-title">{{ saffron_t('tools.board_title')|e }}</span>
+              <span class="saffron-tool-menu-desc">{{ saffron_t('tools.board_desc')|e }}</span>
             </span>
           </a>
         </div>
@@ -307,16 +307,59 @@
         data-doxtr-search-shortcut="{{ _search_key|e }}"
         aria-controls="doxtr-search-modal"
         aria-keyshortcuts="{{ _search_key|e }} Control+k"
-        aria-label="Open recipe search"
-        title="Search recipes ({{ _search_key|e }})"
+        aria-label="{{ saffron_t('nav.open_search')|e }}"
+        title="{{ saffron_t('nav.search_title', shortcut=_search_key)|e }}"
       >
         <svg class="doxtr-search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="9" cy="9" r="5.5"/>
           <line x1="13.2" y1="13.2" x2="17" y2="17"/>
         </svg>
-        <span class="doxtr-search-trigger-label">Search recipes...</span>
+        <span class="doxtr-search-trigger-label">{{ saffron_t('nav.search_recipes')|e }}</span>
         <kbd class="doxtr-kbd">{{ _search_key|e }}</kbd>
       </button>
+      {%- endif %}
+
+      {%- if saffron_language_links|default([])|length > 1 %}
+      <div class="saffron-lang-menu" data-saffron-lang-menu>
+        <button
+          type="button"
+          class="doxtr-icon-btn saffron-header-pill saffron-lang-trigger"
+          data-saffron-lang-btn
+          aria-expanded="false"
+          aria-haspopup="menu"
+          aria-controls="doxtr-saffron-lang-dropdown"
+          aria-label="{{ saffron_t('nav.language')|e }}"
+          title="{{ saffron_t('nav.language')|e }}"
+        >
+          <svg class="saffron-header-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.2"/>
+            <path d="M2.8 10h14.4M10 2.8a11 11 0 0 1 0 14.4M10 2.8a11 11 0 0 0 0 14.4"/>
+          </svg>
+          <span class="saffron-lang-code">{{ saffron_lang|default('en')|upper }}</span>
+          <span class="saffron-tools-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div
+          id="doxtr-saffron-lang-dropdown"
+          class="saffron-lang-dropdown"
+          data-saffron-lang-dropdown
+          role="menu"
+          hidden
+        >
+          {%- for item in saffron_language_links %}
+          <a
+            class="saffron-lang-item{% if item.active %} is-active{% endif %}"
+            role="menuitem"
+            href="{{ item.href|e }}"
+            hreflang="{{ item.code|e }}"
+            data-saffron-lang-choice="{{ item.code|e }}"
+            {%- if item.active %} aria-current="true"{% endif -%}
+          >
+            <span class="saffron-lang-item-code">{{ item.short|e }}</span>
+            <span class="saffron-lang-item-name">{{ item.native|e }}</span>
+          </a>
+          {%- endfor %}
+        </div>
+      </div>
       {%- endif %}
 
       {%- if doxtr_social_links %}

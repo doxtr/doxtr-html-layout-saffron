@@ -13,6 +13,8 @@
 
   const STRIP_CHAR_MAP = {
     ß: "ss",
+    ħ: "h",
+    ı: "i",
     ø: "o",
     æ: "ae",
     œ: "oe",
@@ -27,6 +29,8 @@
     ö: "oe",
     ü: "ue",
     ß: "ss",
+    ħ: "h",
+    ı: "i",
     ø: "oe",
     æ: "ae",
     œ: "oe",
@@ -39,14 +43,14 @@
   function stripDiacritics(str) {
     const mapped = String(str || "")
       .toLowerCase()
-      .replace(/[ßøæœłđðþ]/g, (ch) => STRIP_CHAR_MAP[ch] || ch);
+      .replace(/[ßħıøæœłđðþ]/g, (ch) => STRIP_CHAR_MAP[ch] || ch);
     return mapped.normalize("NFKD").replace(/\p{Mn}+/gu, "");
   }
 
   function expandUmlauts(str) {
     const mapped = String(str || "")
       .toLowerCase()
-      .replace(/[äöüßøæœłđðþ]/g, (ch) => EXPAND_UMLAUT_MAP[ch] || ch);
+      .replace(/[äöüßħıøæœłđðþ]/g, (ch) => EXPAND_UMLAUT_MAP[ch] || ch);
     return mapped.normalize("NFKD").replace(/\p{Mn}+/gu, "");
   }
 
@@ -56,6 +60,25 @@
     const e = expandUmlauts(token);
     if (s) out.add(s);
     if (e) out.add(e);
+    return Array.from(out);
+  }
+
+  function expandThesaurusKeys(baseKeys) {
+    const out = new Set(baseKeys);
+    const data = typeof window !== "undefined" ? window.__DOXTR_SAFFRON_I18N__ : null;
+    const thes = data && data.thesaurus ? data.thesaurus : null;
+    if (!thes) return Array.from(out);
+    Object.keys(thes).forEach((cid) => {
+      const words = thes[cid];
+      if (!Array.isArray(words)) return;
+      if (baseKeys.some((k) => words.indexOf(k) !== -1)) {
+        words.forEach((w) => {
+          if (w && w.indexOf(" ") === -1) {
+            foldTokenVariants(w).forEach((v) => out.add(v));
+          }
+        });
+      }
+    });
     return Array.from(out);
   }
 
@@ -282,7 +305,7 @@
       const patterns = foldTokenVariants(word).map(wildcardToRegex);
       keys = Object.keys(postings).filter((k) => patterns.some((re) => re.test(k)));
     } else {
-      keys = foldTokenVariants(word);
+      keys = expandThesaurusKeys(foldTokenVariants(word));
     }
 
     for (const key of keys) {

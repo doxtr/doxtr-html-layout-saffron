@@ -1,7 +1,7 @@
 <aside id="doxtr-sidebar-left" class="doxtr-sidebar doxtr-sidebar-left" aria-label="Primary navigation">
   <div class="doxtr-sidebar-inner">
     <div class="doxtr-sidebar-head">
-      <span class="doxtr-sidebar-title">Navigation</span>
+      <span class="doxtr-sidebar-title">{{ saffron_t('nav.recipes_categories')|e }}</span>
       {%- if theme_show_sidebar_toggles|default(true)|tobool %}
       <button
         type="button"
@@ -59,7 +59,7 @@
         {{ doxtr_split_toc_html|safe }}
       </nav>
       {%- else %}
-      <p class="saffron-sidebar-inline-heading">On this page</p>
+      <p class="saffron-sidebar-inline-heading">{{ saffron_t('nav.on_this_page')|e }}</p>
       <nav class="doxtr-toc" aria-label="Inline table of contents">
         {{ toc }}
       </nav>

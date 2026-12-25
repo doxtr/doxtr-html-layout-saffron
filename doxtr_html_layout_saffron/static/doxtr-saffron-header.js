@@ -20,6 +20,7 @@
 
   const DROPDOWN_PAIRS = [
     { btn: "[data-saffron-tools-btn]", dd: "[data-saffron-tools-dropdown]" },
+    { btn: "[data-saffron-lang-btn]", dd: "[data-saffron-lang-dropdown]" },
     { btn: "[data-doxtr-top-nav-more-btn]", dd: "[data-doxtr-top-nav-dropdown]" },
     { btn: "[data-doxtr-social-btn]", dd: "[data-doxtr-social-dropdown]" },
   ];
@@ -586,9 +587,65 @@
     });
   }
 
+  function initLanguageMenu(doc, win) {
+    // Persist language preference when clicking any header or drawer language link
+    doc.querySelectorAll("[data-saffron-lang-choice]").forEach((link) => {
+      if (link.getAttribute("data-saffron-lang-bound") === "true") return;
+      link.setAttribute("data-saffron-lang-bound", "true");
+      link.addEventListener("click", () => {
+        const code = link.getAttribute("data-saffron-lang-choice") || "";
+        if (code && win && win.localStorage) {
+          try {
+            win.localStorage.setItem("doxtr.saffron.lang", code);
+          } catch (_) {}
+        }
+      });
+    });
+
+    const wrap = doc.querySelector("[data-saffron-lang-menu]");
+    if (!wrap || wrap.getAttribute("data-saffron-lang-menu-bound") === "true") return;
+    const btn = wrap.querySelector("[data-saffron-lang-btn]");
+    const dropdown = wrap.querySelector("[data-saffron-lang-dropdown]");
+    if (!btn || !dropdown) return;
+    wrap.setAttribute("data-saffron-lang-menu-bound", "true");
+
+    function closeMenu(returnFocus) {
+      if (dropdown.hidden) return;
+      dropdown.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      if (returnFocus && typeof btn.focus === "function") btn.focus();
+    }
+
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (dropdown.hidden) {
+        closeOtherMenus(doc, dropdown);
+        dropdown.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        clampDropdownToViewport(dropdown, win);
+      } else {
+        closeMenu(false);
+      }
+    });
+
+    dropdown.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+
+    doc.addEventListener("click", (event) => {
+      if (!dropdown.hidden && !wrap.contains(event.target)) {
+        closeMenu(false);
+      }
+    });
+  }
+
   function init(doc, win) {
     if (!doc) return;
     const menuApi = initToolsMenu(doc, win);
+    initLanguageMenu(doc, win);
     initToolsOverflow(doc, win, menuApi ? menuApi.syncAggregateBadge : null);
     initDropdownGuards(doc, win);
     initTightTopNavGuard(doc, win);

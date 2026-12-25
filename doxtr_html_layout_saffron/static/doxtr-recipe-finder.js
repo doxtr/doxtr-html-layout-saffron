@@ -8,7 +8,12 @@
   "use strict";
 
   const FOLD_MAP = {
+    ä: "ae",
+    ö: "oe",
+    ü: "ue",
     ß: "ss",
+    ħ: "h",
+    ı: "i",
     ø: "o",
     æ: "ae",
     œ: "oe",
@@ -21,15 +26,100 @@
   function foldText(str) {
     return String(str || "")
       .toLowerCase()
-      .replace(/[ßøæœłđðþ]/g, (c) => FOLD_MAP[c] || c)
+      .replace(/[äöüßħıøæœłđðþ]/g, (c) => FOLD_MAP[c] || c)
       .normalize("NFKD")
       .replace(/\p{Mn}+/gu, "")
+      .replace(/[-–—'’‘"`´/\\|_·•,;:.!?()[\]{}]+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function i18nData() {
+    if (typeof window !== "undefined" && window.__DOXTR_SAFFRON_I18N__) {
+      return window.__DOXTR_SAFFRON_I18N__;
+    }
+    return null;
+  }
+
+  function i18nMsg(dotted, fallback, vars) {
+    const data = i18nData();
+    let cur = data && data.messages ? data.messages : null;
+    const parts = String(dotted || "").split(".");
+    for (let i = 0; i < parts.length; i += 1) {
+      if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, parts[i])) {
+        cur = cur[parts[i]];
+      } else {
+        cur = null;
+        break;
+      }
+    }
+    let out = typeof cur === "string" ? cur : fallback;
+    if (vars) {
+      Object.keys(vars).forEach((k) => {
+        out = out.replace(new RegExp("\\{" + k + "\\}", "g"), String(vars[k]));
+      });
+    }
+    return out;
+  }
+
+  function expandQueryTerm(term) {
+    const folded = foldText(term);
+    if (!folded) return [];
+    const out = new Set([folded]);
+    const data = i18nData();
+    const thes = data && data.thesaurus ? data.thesaurus : null;
+    if (!thes) return Array.from(out);
+    const stems = [folded];
+    if (folded.length > 3 && folded.indexOf(" ") === -1) {
+      if (folded.endsWith("ies") && folded.length > 4) stems.push(folded.slice(0, -3) + "y");
+      if (folded.endsWith("es") && folded.length > 4) stems.push(folded.slice(0, -2));
+      if (folded.endsWith("en") && folded.length > 5) stems.push(folded.slice(0, -2));
+      if (folded.endsWith("s") && !folded.endsWith("ss")) stems.push(folded.slice(0, -1));
+      if (folded.endsWith("e") && folded.length > 4) stems.push(folded.slice(0, -1));
+    }
+    Object.keys(thes).forEach((cid) => {
+      const words = thes[cid];
+      if (!Array.isArray(words)) return;
+      if (stems.some((st) => words.indexOf(st) !== -1)) {
+        words.forEach((w) => {
+          const fw = foldText(w);
+          if (fw) out.add(fw);
+        });
+      }
+    });
+    return Array.from(out);
   }
 
   function getPlannerApi() {
     if (typeof window !== "undefined" && window.DoxtrMealPlanner) return window.DoxtrMealPlanner;
     return null;
+  }
+
+  const COMPOUND_SUFFIX_WORDS = new Set([
+    "brot", "brote", "broetchen", "mehl", "salz", "zucker", "butter",
+    "milch", "sahne", "kaese", "kase", "nuss", "nuesse", "nusse",
+    "suppe", "salat", "torte", "kuchen", "sauce", "sosse", "nudeln",
+    "reis", "fisch", "fleisch", "pilz", "pilze", "wein", "oel", "senf",
+  ]);
+
+  function synonymMatchesHaystack(hayPadded, syn, isPrimary) {
+    if (!syn) return false;
+    const esc = escapeRegex(syn);
+    if (isPrimary) {
+      if (COMPOUND_SUFFIX_WORDS.has(syn)) {
+        return (
+          new RegExp("(^|[^a-z0-9])" + esc + "($|[^a-z0-9])").test(hayPadded) ||
+          new RegExp(esc + "($|[^a-z0-9])").test(hayPadded)
+        );
+      }
+      if (syn.length >= 5) return hayPadded.indexOf(syn) !== -1;
+      if (syn.length >= 3) return new RegExp("(^|[^a-z0-9])" + esc).test(hayPadded);
+      return new RegExp("(^|[^a-z0-9])" + esc + "($|[^a-z0-9])").test(hayPadded);
+    }
+    if (new RegExp("(^|[^a-z0-9])" + esc + "($|[^a-z0-9])").test(hayPadded)) return true;
+    if (COMPOUND_SUFFIX_WORDS.has(syn) && new RegExp(esc + "($|[^a-z0-9])").test(hayPadded)) return true;
+    if (syn.length >= 5 && syn.indexOf(" ") === -1 && new RegExp("(^|[^a-z0-9])" + esc).test(hayPadded)) return true;
+    return false;
   }
 
   function escapeRegex(str) {
@@ -56,8 +146,10 @@
       }
     }
     for (var i = 0; i < variants.length; i += 1) {
-      var re = new RegExp("(^|[^a-z0-9])" + escapeRegex(variants[i]) + "($|[^a-z0-9])");
+      var v = variants[i];
+      var re = new RegExp("(^|[^a-z0-9])" + escapeRegex(v) + "($|[^a-z0-9])");
       if (re.test(hay)) return true;
+      if (v.length >= 5 && v.indexOf(" ") === -1 && new RegExp("(^|[^a-z0-9])" + escapeRegex(v)).test(hay)) return true;
     }
     return false;
   }
@@ -69,6 +161,9 @@
       const hay = foldText(
         [
           rec.title,
+          rec.localizedName || "",
+          (rec.alternateNames || []).join(" "),
+          rec.searchTerms || "",
           rec.summary,
           rec.course,
           rec.cuisine,
@@ -78,9 +173,19 @@
           (rec.ingredients || []).join(" "),
         ].join(" ")
       );
+      const hayPadded = " " + hay + " ";
       const terms = q.split(/\s+/).filter(Boolean);
       for (let i = 0; i < terms.length; i += 1) {
-        if (hay.indexOf(terms[i]) === -1) return false;
+        const syns = expandQueryTerm(terms[i]);
+        let hit = false;
+        for (let j = 0; j < syns.length; j += 1) {
+          const syn = syns[j];
+          if (synonymMatchesHaystack(hayPadded, syn, syn === terms[i])) {
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) return false;
       }
     }
 
@@ -124,6 +229,8 @@
         .filter(Boolean);
       const exclHay = [
         rec.title || "",
+        rec.localizedName || "",
+        (rec.alternateNames || []).join(" | "),
         (rec.tags || []).join(" | "),
         (rec.ingredients || []).join(" | "),
       ]
@@ -178,6 +285,9 @@
         el,
         order: idx,
         title: el.dataset.title || "",
+        localizedName: el.dataset.localizedName || "",
+        alternateNames: el.dataset.alternateNames ? el.dataset.alternateNames.split("|").filter(Boolean) : [],
+        searchTerms: el.dataset.searchTerms || "",
         summary: (el.querySelector(".saffron-card-summary") || {}).textContent || "",
         course: el.dataset.course || "",
         cuisine: el.dataset.cuisine || "",
@@ -361,7 +471,11 @@
       });
 
       if (countEl) {
-        countEl.textContent = "Showing " + visibleCount + " of " + items.length + " recipes";
+        countEl.textContent = i18nMsg(
+          "finder.showing_count",
+          "Showing " + visibleCount + " of " + items.length + " recipes",
+          { shown: visibleCount, total: items.length }
+        );
       }
       if (exclStatusEl) {
         const foodCount = String(f.excludeFoods || "")

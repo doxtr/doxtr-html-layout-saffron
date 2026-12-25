@@ -18,6 +18,8 @@ _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 _STRIP_MAP = str.maketrans(
     {
         "ß": "ss",
+        "ħ": "h",
+        "ı": "i",
         "ø": "o",
         "æ": "ae",
         "œ": "oe",
@@ -33,6 +35,8 @@ _EXPAND_UMLAUT_MAP = str.maketrans(
         "ö": "oe",
         "ü": "ue",
         "ß": "ss",
+        "ħ": "h",
+        "ı": "i",
         "ø": "oe",
         "æ": "ae",
         "œ": "oe",
@@ -83,6 +87,7 @@ class _SectionRecord:
     page_title: str
     heading: str
     body_text: str
+    extra_text: str = ""
 
 
 class _BodySectionParser(HTMLParser):
@@ -271,6 +276,12 @@ class SearchIndexBuilder:
                     for variant in fold_token_variants(tok):
                         _record(doc_id, variant, MASK_BODY, pos)
                     pos += 1
+
+                if sec.extra_text:
+                    for tok in tokenize_words(sec.extra_text):
+                        for variant in fold_token_variants(tok):
+                            _record(doc_id, variant, MASK_TITLE | MASK_BODY, pos)
+                        pos += 1
 
         postings: dict[str, list[list[Any]]] = {}
         for term in sorted(postings_map):

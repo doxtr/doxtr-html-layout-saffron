@@ -1,5 +1,5 @@
 {%- extends "layout.html" -%}
-{%- set title = 'Meal Plan Overview' -%}
+{%- set title = saffron_t('board.page_title') -%}
 
 {%- block content %}
 <div class="doxtr-shell saffron-board-shell" data-has-left="false" data-has-right="false">
@@ -27,18 +27,18 @@
           />
           {%- endif %}
           <div class="saffron-board-masthead-copy">
-            <h1 class="saffron-board-masthead-title" data-saffron-board-masthead-title>Menu</h1>
+            <h1 class="saffron-board-masthead-title" data-saffron-board-masthead-title>{{ saffron_t('board.menu')|e }}</h1>
             <p class="saffron-board-masthead-sub" data-saffron-board-masthead-sub></p>
           </div>
         </div>
         <div class="saffron-board-masthead-right">
           <div class="saffron-board-clock" data-saffron-board-clock aria-live="off"></div>
           <div class="saffron-board-display-bar" role="toolbar" aria-label="Display mode controls">
-            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="today">Today</button>
-            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="this">Week</button>
-            <button type="button" class="saffron-chip-btn" data-saffron-board-fullscreen>Fullscreen</button>
-            <button type="button" class="saffron-chip-btn" data-doxtr-theme-toggle aria-label="Toggle light or dark theme">Theme</button>
-            <button type="button" class="saffron-chip-btn" data-saffron-board-display-exit>Exit Display</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="today">{{ saffron_t('board.today')|e }}</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-jump="this">{{ saffron_t('board.week')|e }}</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-fullscreen>{{ saffron_t('board.fullscreen')|e }}</button>
+            <button type="button" class="saffron-chip-btn" data-doxtr-theme-toggle aria-label="{{ saffron_t('nav.toggle_theme')|e }}">{{ saffron_t('board.theme')|e }}</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-display-exit>{{ saffron_t('board.exit_display')|e }}</button>
           </div>
         </div>
       </header>
@@ -46,52 +46,51 @@
       <div class="saffron-board-controls">
         <div class="saffron-board-head">
           <div class="saffron-board-title-group">
-            <h1 id="saffron-board-heading" class="saffron-board-title" data-saffron-board-heading>Meal Plan</h1>
+            <h1 id="saffron-board-heading" class="saffron-board-title" data-saffron-board-heading>{{ saffron_t('board.heading')|e }}</h1>
             <p class="saffron-board-subtitle" data-saffron-board-period></p>
           </div>
           <div class="saffron-board-actions">
-            <button type="button" class="saffron-remix-primary-btn" data-saffron-open-meal-plan>Edit Plan</button>
+            <button type="button" class="saffron-remix-primary-btn" data-saffron-open-meal-plan>{{ saffron_t('board.edit_plan')|e }}</button>
             <button
               type="button"
               class="saffron-chip-btn"
               data-saffron-board-display-toggle
               aria-pressed="false"
-              title="Full-screen menu board for iPad stands, tablets, and cantina displays"
-            >Display Mode</button>
-            <button type="button" class="saffron-chip-btn" data-saffron-board-print>Print</button>
+            >{{ saffron_t('board.display_mode')|e }}</button>
+            <button type="button" class="saffron-chip-btn" data-saffron-board-print>{{ saffron_t('board.print')|e }}</button>
           </div>
         </div>
 
         <div class="saffron-board-nav-row">
-          <div class="saffron-board-tabs" role="group" aria-label="Quick meal plan periods">
-            <button type="button" class="saffron-board-tab" data-saffron-board-jump="today" aria-pressed="false">Today</button>
-            <button type="button" class="saffron-board-tab" data-saffron-board-jump="this" aria-pressed="false">This Week</button>
-            <button type="button" class="saffron-board-tab" data-saffron-board-jump="next" aria-pressed="false">Next Week</button>
-            <button type="button" class="saffron-board-tab" data-saffron-board-jump="prev" aria-pressed="false">Prev Week</button>
+          <div class="saffron-board-tabs" role="group" aria-label="{{ saffron_t('board.heading')|e }}">
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="today" aria-pressed="false">{{ saffron_t('board.today')|e }}</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="this" aria-pressed="false">{{ saffron_t('board.this_week')|e }}</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="next" aria-pressed="false">{{ saffron_t('board.next_week')|e }}</button>
+            <button type="button" class="saffron-board-tab" data-saffron-board-jump="prev" aria-pressed="false">{{ saffron_t('board.prev_week')|e }}</button>
           </div>
           <div class="saffron-board-stepper">
-            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="-1" aria-label="Previous period">&larr;</button>
+            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="-1" aria-label="{{ saffron_t('board.prev_week')|e }}">&larr;</button>
             <span class="saffron-board-range" data-saffron-board-range></span>
-            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="1" aria-label="Next period">&rarr;</button>
+            <button type="button" class="saffron-board-step-btn" data-saffron-board-step="1" aria-label="{{ saffron_t('board.next_week')|e }}">&rarr;</button>
           </div>
         </div>
 
         <div class="saffron-board-options" role="group" aria-label="Display options">
           <label class="saffron-board-opt">
             <input type="checkbox" data-saffron-board-opt="hideEmpty" />
-            <span>Hide empty days</span>
+            <span>{{ saffron_t('board.hide_empty')|e }}</span>
           </label>
           <label class="saffron-board-opt">
             <input type="checkbox" data-saffron-board-opt="showNutrition" checked />
-            <span>Nutrition</span>
+            <span>{{ saffron_t('board.nutrition')|e }}</span>
           </label>
           <label class="saffron-board-opt">
             <input type="checkbox" data-saffron-board-opt="showAllergens" checked />
-            <span>Allergens</span>
+            <span>{{ saffron_t('board.allergens')|e }}</span>
           </label>
           <label class="saffron-board-opt">
             <input type="checkbox" data-saffron-board-opt="showPhotos" checked />
-            <span>Photos</span>
+            <span>{{ saffron_t('board.photos')|e }}</span>
           </label>
         </div>
       </div>

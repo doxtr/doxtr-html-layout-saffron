@@ -2,10 +2,10 @@
   <div class="doxtr-search-dialog-card saffron-remix-card">
     <div class="doxtr-search-dialog-head">
       <div class="saffron-remix-head-copy">
-        <h2 id="saffron-remix-title" class="doxtr-search-dialog-title">Remix &amp; Create Recipe</h2>
-        <p class="saffron-remix-subtitle">Generate clean <code>schema.org/Recipe</code> JSON-LD offline — drop the file into any chapter folder.</p>
+        <h2 id="saffron-remix-title" class="doxtr-search-dialog-title">{{ saffron_t('remix.title')|e }}</h2>
+        <p class="saffron-remix-subtitle">{{ saffron_t('remix.subtitle')|e }}</p>
       </div>
-      <button type="button" class="saffron-dock-btn" data-saffron-remix-close aria-label="Close recipe remix modal">Close</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-remix-close aria-label="{{ saffron_t('nav.close')|e }}">{{ saffron_t('nav.close')|e }}</button>
     </div>
 
     <div class="saffron-remix-tabs" role="tablist" aria-label="Recipe editor mode">
@@ -17,7 +17,7 @@
         data-saffron-remix-tab="editor"
         aria-selected="true"
         aria-controls="saffron-remix-panel-editor"
-      >Edit / Remix</button>
+      >{{ saffron_t('remix.tab_editor')|e }}</button>
       <button
         type="button"
         role="tab"
@@ -26,7 +26,7 @@
         data-saffron-remix-tab="import"
         aria-selected="false"
         aria-controls="saffron-remix-panel-import"
-      >Import / Bookmarklet</button>
+      >{{ saffron_t('remix.tab_import')|e }}</button>
     </div>
 
     <section
@@ -40,7 +40,7 @@
         <select class="saffron-finder-select" data-saffron-remix-source-select aria-label="Load an existing cookbook recipe as base">
           <option value="">Start from cookbook recipe…</option>
         </select>
-        <button type="button" class="saffron-chip-btn" data-saffron-remix-blank>Blank Recipe</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-remix-blank>{{ saffron_t('remix.mode_new')|e }}</button>
         <label class="saffron-remix-inline-field">
           <span>Folder</span>
           <input type="text" class="saffron-finder-input saffron-remix-chapter-input" data-saffron-remix-chapter placeholder="mains" aria-label="Chapter folder name" />
@@ -138,9 +138,9 @@
       </details>
 
       <div class="saffron-remix-actions">
-        <button type="button" class="saffron-remix-primary-btn" data-saffron-remix-download>Download <code>recipe.jsonld</code></button>
-        <button type="button" class="saffron-chip-btn" data-saffron-remix-copy>Copy JSON-LD</button>
-        <a class="saffron-chip-btn saffron-remix-github-btn" data-saffron-remix-github href="#" target="_blank" rel="noopener noreferrer" hidden>Open in GitHub</a>
+        <button type="button" class="saffron-remix-primary-btn" data-saffron-remix-download>{{ saffron_t('remix.download')|e }}</button>
+        <button type="button" class="saffron-chip-btn" data-saffron-remix-copy>{{ saffron_t('remix.copy')|e }}</button>
+        <a class="saffron-chip-btn saffron-remix-github-btn" data-saffron-remix-github href="#" target="_blank" rel="noopener noreferrer" hidden>{{ saffron_t('remix.open_pr')|e }}</a>
         <span class="saffron-remix-status" data-saffron-remix-status role="status" aria-live="polite"></span>
       </div>
     </section>

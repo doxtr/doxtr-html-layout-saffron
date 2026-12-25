@@ -36,15 +36,32 @@
           type="button"
           class="doxtr-icon-btn"
           data-doxtr-close-drawer
-          aria-label="Close navigation menu"
+          aria-label="{{ saffron_t('nav.close_menu')|e }}"
         >
           <span aria-hidden="true">&#10005;</span>
         </button>
       </div>
 
+      {%- if saffron_language_links|default([])|length > 1 %}
+      <section class="saffron-drawer-section saffron-drawer-langs" aria-label="{{ saffron_t('nav.language')|e }}">
+        <p class="saffron-drawer-heading">{{ saffron_t('nav.language')|e }}</p>
+        <div class="saffron-drawer-lang-grid">
+          {%- for item in saffron_language_links %}
+          <a
+            class="saffron-drawer-lang-pill{% if item.active %} is-active{% endif %}"
+            href="{{ item.href|e }}"
+            hreflang="{{ item.code|e }}"
+            data-saffron-lang-choice="{{ item.code|e }}"
+            {%- if item.active %} aria-current="true"{% endif -%}
+          >{{ item.native|e }}</a>
+          {%- endfor %}
+        </div>
+      </section>
+      {%- endif %}
+
       {%- if _drawer_tools %}
-      <section class="saffron-drawer-section saffron-drawer-tools" aria-label="Kitchen tools">
-        <p class="saffron-drawer-heading">Kitchen Tools</p>
+      <section class="saffron-drawer-section saffron-drawer-tools" aria-label="{{ saffron_t('nav.kitchen_tools')|e }}">
+        <p class="saffron-drawer-heading">{{ saffron_t('nav.kitchen_tools')|e }}</p>
         <div class="saffron-drawer-tools-grid">
           {%- for tid in _drawer_tools %}
           {%- if tid == 'timers' %}
@@ -52,14 +69,14 @@
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.4 1.6M7.5 2.5h5M10 2.5v2"/>
             </svg>
-            <span>Timers</span>
+            <span>{{ saffron_t('tools.timers_short')|e }}</span>
           </button>
           {%- elif tid == 'plan' %}
           <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-meal-plan]">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2.8" y="4.2" width="14.4" height="13" rx="2"/><path d="M6.5 2.5v3.2M13.5 2.5v3.2M2.8 8.3h14.4"/>
             </svg>
-            <span>Meal Plan</span>
+            <span>{{ saffron_t('finder.meal_plan')|e }}</span>
           </button>
           {%- elif tid == 'mix' %}
           <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-mix]">
@@ -68,21 +85,21 @@
               <path d="M4.5 6.2 2.6 11a2.4 2.4 0 0 0 3.8 0L4.5 6.2Z"/>
               <path d="M15.5 6.2 13.6 11a2.4 2.4 0 0 0 3.8 0l-1.9-4.8Z"/>
             </svg>
-            <span>Mix Bowl</span>
+            <span>{{ saffron_t('tools.mix_title')|e }}</span>
           </button>
           {%- elif tid == 'remix' %}
           <button type="button" class="saffron-drawer-tool-btn" data-saffron-drawer-proxy="[data-saffron-open-remix]">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12.8 3.6 16.4 7.2 7.5 16.1l-4.2.8.8-4.2 8.7-9.1Z"/><path d="m11 5.4 3.6 3.6"/>
             </svg>
-            <span>Remix / New</span>
+            <span>{{ saffron_t('tools.remix_short')|e }}</span>
           </button>
           {%- elif tid == 'kitchen' and saffron_kitchen_connect %}
           <button type="button" class="saffron-drawer-tool-btn is-wide" data-saffron-drawer-proxy="[data-saffron-open-kitchen-connect]">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 9.4 10 3.5l7 5.9"/><path d="M5.2 8.2v8.3h9.6V8.2"/><path d="M8.5 16.5v-4.2h3v4.2"/>
             </svg>
-            <span>My Kitchen &amp; Favorites</span>
+            <span>{{ saffron_t('tools.kitchen_drawer')|e }}</span>
           </button>
           {%- endif %}
           {%- endfor %}
@@ -95,7 +112,7 @@
               <rect x="2.5" y="3.5" width="15" height="11" rx="1.8"/>
               <path d="M6.5 17h7M10 14.5V17M5.5 7.5h9M5.5 10.5h6"/>
             </svg>
-            <span>Meal Plan Overview &amp; Menu Board</span>
+            <span>{{ saffron_t('tools.board_drawer')|e }}</span>
           </a>
         </div>
       </section>
@@ -103,20 +120,20 @@
 
       {%- if display_toc and toc and '<li' in toc %}
       <details class="saffron-drawer-outline" open>
-        <summary>On this page</summary>
-        <nav class="doxtr-toc saffron-drawer-toc" aria-label="On this page outline">
+        <summary>{{ saffron_t('nav.on_this_page')|e }}</summary>
+        <nav class="doxtr-toc saffron-drawer-toc" aria-label="{{ saffron_t('nav.on_this_page')|e }}">
           {{ toc }}
         </nav>
       </details>
       {%- endif %}
 
       <div class="saffron-drawer-section">
-        <p class="saffron-drawer-heading">Recipes &amp; Categories</p>
+        <p class="saffron-drawer-heading">{{ saffron_t('nav.recipes_categories')|e }}</p>
         <nav
           class="doxtr-nav"
           data-doxtr-sidebar-nav
           data-nav-expand="{{ doxtr_navigation_expand|default('current')|e }}"
-          aria-label="Mobile recipe navigation"
+          aria-label="{{ saffron_t('nav.mobile_nav')|e }}"
         >
           {{ toctree(maxdepth=theme_navigation_depth|int, collapse=False, includehidden=True) }}
         </nav>
@@ -124,7 +141,7 @@
 
       {%- if doxtr_social_links %}
       <section class="saffron-drawer-section saffron-drawer-social" aria-label="Project links">
-        <p class="saffron-drawer-heading">Links</p>
+        <p class="saffron-drawer-heading">{{ saffron_t('nav.links')|e }}</p>
         <div class="saffron-drawer-social-list">
           {%- for item in doxtr_social_links %}
           <a

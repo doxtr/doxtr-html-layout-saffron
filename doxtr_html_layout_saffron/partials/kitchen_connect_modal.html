@@ -2,10 +2,10 @@
   <div class="doxtr-search-dialog-card saffron-kitchen-card">
     <div class="doxtr-search-dialog-head">
       <div class="saffron-remix-head-copy">
-        <h2 id="saffron-kitchen-connect-title" class="doxtr-search-dialog-title">My Kitchen</h2>
-        <p class="saffron-remix-subtitle">Browser-local favorites &amp; ratings (Tier 1) plus 1-click import to your self-hosted Raspberry Pi app (Tier 2).</p>
+        <h2 id="saffron-kitchen-connect-title" class="doxtr-search-dialog-title">{{ saffron_t('kitchen_connect.title')|e }}</h2>
+        <p class="saffron-remix-subtitle">{{ saffron_t('kitchen_connect.subtitle')|e }}</p>
       </div>
-      <button type="button" class="saffron-dock-btn" data-saffron-kc-close aria-label="Close My Kitchen modal">Close</button>
+      <button type="button" class="saffron-dock-btn" data-saffron-kc-close aria-label="{{ saffron_t('nav.close')|e }}">{{ saffron_t('nav.close')|e }}</button>
     </div>
 
     <section class="saffron-kc-section" aria-labelledby="saffron-kc-pi-heading">
@@ -37,8 +37,8 @@
     </section>
 
     <section class="saffron-kc-section" aria-labelledby="saffron-kc-local-heading">
-      <h3 id="saffron-kc-local-heading" class="saffron-kc-heading">Saved in This Browser (Tier 1 · Offline)</h3>
-      <p class="saffron-kc-stats" data-saffron-kc-stats>No saved recipes in this browser yet.</p>
+      <h3 id="saffron-kc-local-heading" class="saffron-kc-heading">{{ saffron_t('kitchen_connect.favorites_heading')|e }}</h3>
+      <p class="saffron-kc-stats" data-saffron-kc-stats>{{ saffron_t('kitchen_connect.no_favorites')|e }}</p>
 
       <div class="saffron-kc-active-note" data-saffron-kc-active-note-wrap hidden>
         <label class="saffron-remix-field">

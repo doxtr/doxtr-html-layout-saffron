@@ -21,6 +21,17 @@
   var IDB_NAME = "doxtr_saffron_kitchen";
   var IDB_STORE = "prefs";
 
+  function getI18nBundle() {
+    return typeof window !== "undefined" && window.__DOXTR_SAFFRON_I18N__
+      ? window.__DOXTR_SAFFRON_I18N__
+      : null;
+  }
+
+  function getActiveLocale() {
+    var b = getI18nBundle();
+    return (b && b.lang) || (typeof document !== "undefined" && document.body && document.body.getAttribute("data-saffron-lang")) || "en";
+  }
+
   var ALLERGEN_DEFS = [
     { key: "nuts", label: "Tree Nuts" },
     { key: "peanuts", label: "Peanuts" },
@@ -34,6 +45,12 @@
     { key: "mustard", label: "Mustard" },
     { key: "celery", label: "Celery" }
   ];
+  var _i18nInit = getI18nBundle();
+  if (_i18nInit && _i18nInit.messages && _i18nInit.messages.allergens) {
+    ALLERGEN_DEFS.forEach(function (d) {
+      if (_i18nInit.messages.allergens[d.key]) d.label = _i18nInit.messages.allergens[d.key];
+    });
+  }
 
   var ALLERGEN_LABEL_MAP = {};
   ALLERGEN_DEFS.forEach(function (d) { ALLERGEN_LABEL_MAP[d.key] = d.label; });
@@ -44,6 +61,11 @@
     { key: "dinner", label: "Dinner" },
     { key: "snack", label: "Snack" }
   ];
+  if (_i18nInit && _i18nInit.messages && _i18nInit.messages.meal_slots) {
+    MEAL_SLOTS.forEach(function (s) {
+      if (_i18nInit.messages.meal_slots[s.key]) s.label = _i18nInit.messages.meal_slots[s.key];
+    });
+  }
 
   var MEAL_SLOT_RANK = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 };
   function getMealSlotRank(slot) {
@@ -59,12 +81,19 @@
     { key: "fiberContent", label: "Fiber", unit: "g" },
     { key: "sodiumContent", label: "Sodium", unit: "mg" }
   ];
+  if (_i18nInit && _i18nInit.messages && _i18nInit.messages.nutrients) {
+    NUTRIENT_ORDER.forEach(function (n) {
+      if (_i18nInit.messages.nutrients[n.key]) n.label = _i18nInit.messages.nutrients[n.key];
+    });
+  }
 
   var FOLD_MAP = {
     "ä": "ae",
     "ö": "oe",
     "ü": "ue",
     "ß": "ss",
+    "ħ": "h",
+    "ı": "i",
     "ø": "o",
     "æ": "ae",
     "œ": "oe",
@@ -77,10 +106,38 @@
   function foldText(str) {
     return String(str || "")
       .toLowerCase()
-      .replace(/[äöüßøæœłđðþ]/g, function (c) { return FOLD_MAP[c] || c; })
+      .replace(/[äöüßħıøæœłđðþ]/g, function (c) { return FOLD_MAP[c] || c; })
       .normalize("NFKD")
       .replace(/\p{Mn}+/gu, "")
+      .replace(/[-–—'’‘"`´/\\|_·•,;:.!?()[\]{}]+/g, " ")
+      .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function expandFoodSynonyms(foldedTerm) {
+    var out = [foldedTerm];
+    var b = getI18nBundle();
+    var thes = b && b.thesaurus ? b.thesaurus : null;
+    if (!thes) return out;
+    var stems = [foldedTerm];
+    if (foldedTerm.length > 3 && foldedTerm.indexOf(" ") === -1) {
+      if (foldedTerm.slice(-3) === "ies" && foldedTerm.length > 4) stems.push(foldedTerm.slice(0, -3) + "y");
+      if (foldedTerm.slice(-2) === "es" && foldedTerm.length > 4) stems.push(foldedTerm.slice(0, -2));
+      if (foldedTerm.slice(-2) === "en" && foldedTerm.length > 5) stems.push(foldedTerm.slice(0, -2));
+      if (foldedTerm.slice(-1) === "s" && foldedTerm.slice(-2) !== "ss") stems.push(foldedTerm.slice(0, -1));
+      if (foldedTerm.slice(-1) === "e" && foldedTerm.length > 4) stems.push(foldedTerm.slice(0, -1));
+    }
+    Object.keys(thes).forEach(function (cid) {
+      var words = thes[cid];
+      if (!Array.isArray(words)) return;
+      if (stems.some(function (st) { return words.indexOf(st) !== -1; })) {
+        words.forEach(function (w) {
+          var fw = foldText(w);
+          if (fw && out.indexOf(fw) === -1) out.push(fw);
+        });
+      }
+    });
+    return out;
   }
 
   function escapeRegex(str) {
@@ -121,10 +178,17 @@
     if (!term) return false;
     var hay = foldText(haystack);
     if (!hay) return false;
-    var variants = foodTermVariants(term);
+    var variants = [];
+    expandFoodSynonyms(term).forEach(function (syn) {
+      foodTermVariants(syn).forEach(function (v) {
+        if (v && variants.indexOf(v) === -1) variants.push(v);
+      });
+    });
     for (var i = 0; i < variants.length; i += 1) {
-      var re = new RegExp("(^|[^a-z0-9])" + escapeRegex(variants[i]) + "($|[^a-z0-9])");
+      var v = variants[i];
+      var re = new RegExp("(^|[^a-z0-9])" + escapeRegex(v) + "($|[^a-z0-9])");
       if (re.test(hay)) return true;
+      if (v.length >= 5 && v.indexOf(" ") === -1 && new RegExp("(^|[^a-z0-9])" + escapeRegex(v)).test(hay)) return true;
     }
     return false;
   }
@@ -1653,7 +1717,7 @@
       var now = new Date();
       try {
         var timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        var dateStr = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+        var dateStr = now.toLocaleDateString(getActiveLocale(), { weekday: "short", month: "short", day: "numeric" });
         clockEl.textContent = dateStr + " · " + timeStr;
       } catch (_err) {
         clockEl.textContent = pad2(now.getHours()) + ":" + pad2(now.getMinutes());

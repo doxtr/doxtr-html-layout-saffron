@@ -6,7 +6,7 @@
 >
   <div class="doxtr-search-dialog-card" data-doxtr-search-card>
     <div class="doxtr-search-dialog-head">
-      <h2 id="doxtr-search-modal-title" class="doxtr-search-dialog-title">Search Cookbook &amp; Recipes</h2>
+      <h2 id="doxtr-search-modal-title" class="doxtr-search-dialog-title">{{ saffron_t('search_modal.title')|e }}</h2>
       <button
         type="button"
         class="doxtr-icon-btn"
@@ -25,10 +25,10 @@
         type="search"
         name="q"
         autocomplete="off"
-        placeholder="e.g. sourdough, saffron, title:risotto, &quot;brown butter&quot;..."
+        placeholder="{{ saffron_t('search_modal.placeholder')|e }}"
         data-doxtr-search-input="modal"
       />
-      <button type="submit" class="doxtr-btn doxtr-btn-primary" tabindex="-1">Search</button>
+      <button type="submit" class="doxtr-btn doxtr-btn-primary" tabindex="-1">{{ saffron_t('search_modal.submit')|e }}</button>
     </form>
 
     <div class="saffron-search-exclusions" data-saffron-search-exclusions>
@@ -38,14 +38,14 @@
         class="saffron-finder-input saffron-search-exclude-input"
         type="search"
         autocomplete="off"
-        placeholder="Exclude foods (e.g. almonds, cilantro)..."
+        placeholder="{{ saffron_t('search_modal.exclude_placeholder')|e }}"
         data-saffron-search-exclude-input
       />
       <div class="saffron-search-avoid-pills" data-saffron-search-avoid-pills role="group" aria-label="Exclude allergens"></div>
     </div>
 
     <div class="doxtr-search-syntax" aria-label="Supported search syntax">
-      <code>creme &harr; crème</code>
+      <code>{{ saffron_t('search_modal.syntax_hint')|e }}</code>
       <code>NEAR/n</code>
       <code>AND / OR / NOT</code>
       <code>"phrase"</code>
