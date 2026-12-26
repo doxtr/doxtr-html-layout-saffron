@@ -1352,12 +1352,18 @@ assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-prote
 assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-carb"), true);
 assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("low-fat"), true);
 assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-fiber"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[2]).includes("high-carb"), true);
 assert.strictEqual(finder.computeNutritionPresets(items[2]).includes("low-calorie"), false);
 assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("low-calorie"), true);
-assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("high-fiber"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("low-carb"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("high-fiber"), false);
 
 assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionPresets: ["high-protein", "low-carb"] }}), true);
 assert.strictEqual(finder.matchesRecipe(items[1], {{ nutritionPresets: ["high-protein"] }}), false);
+// Default basis (no nutritionBasis passed) is per-100g
+assert.strictEqual(finder.matchesRecipe(items[1], {{ minProtein: 10 }}), false);
+assert.strictEqual(finder.matchesRecipe(items[0], {{ minProtein: 10 }}), true);
+assert.strictEqual(finder.matchesRecipe(items[1], {{ nutritionBasis: "serving", minProtein: 50 }}), true);
 assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionBasis: "100g", minProtein: 12, maxCarbs: 5 }}), true);
 assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionBasis: "serving", minProtein: 50 }}), false);
 assert.strictEqual(finder.matchesRecipe(items[4], {{ nutritionBasis: "serving", maxCalories: 500 }}), false);
@@ -1375,9 +1381,9 @@ for (const m of modes) {{
   assert.strictEqual(sorted[sorted.length - 1].title, "Mystery Recipe", m + " missing last");
 }}
 assert.strictEqual(finder.sortRecipes(items, "protein_desc")[0].title, "Herb Roast Chicken");
-assert.strictEqual(finder.sortRecipes(items, "protein_asc")[0].title, "Hildabroetchen");
+assert.strictEqual(finder.sortRecipes(items, "protein_asc")[0].title, "Butternut Squash Veloute");
 assert.strictEqual(finder.sortRecipes(items, "carbs_asc")[0].title, "Herb Roast Chicken");
-assert.strictEqual(finder.sortRecipes(items, "carbs_desc")[0].title, "Baslerbrot");
+assert.strictEqual(finder.sortRecipes(items, "carbs_desc")[0].title, "Hildabroetchen");
 assert.strictEqual(finder.sortRecipes(items, "calories_asc")[0].title, "Butternut Squash Veloute");
 assert.strictEqual(finder.sortRecipes(items, "calories_desc")[0].title, "Hildabroetchen");
 assert.strictEqual(finder.sortRecipes(items, "fat_asc")[0].title, "Baslerbrot");

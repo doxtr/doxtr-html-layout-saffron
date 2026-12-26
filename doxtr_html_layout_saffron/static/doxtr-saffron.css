@@ -2909,6 +2909,14 @@
     color: var(--dd-primary);
     font-weight: 700;
   }
+  .saffron-macro-basis {
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--dd-text-muted);
+    opacity: 0.8;
+    align-self: center;
+  }
   .saffron-meta-kcal.is-highlight {
     color: var(--dd-primary);
     font-weight: 700;

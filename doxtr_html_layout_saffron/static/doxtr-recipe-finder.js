@@ -222,32 +222,24 @@
       }
     }
     const out = [];
-    if (
-      (Number.isFinite(pPct) && pPct >= 20) ||
-      (Number.isFinite(p100) && p100 >= 10 && Number.isFinite(pPct) && pPct >= 18)
-    ) {
+    // Evaluate strictly on per-100g values when present so recipes of different
+    // portion sizes are directly comparable; fall back only when per-100g is absent.
+    if (Number.isFinite(p100) ? p100 >= 10 : (Number.isFinite(pPct) && pPct >= 20)) {
       out.push("high-protein");
     }
-    if (
-      (Number.isFinite(cPct) && cPct <= 20) ||
-      (Number.isFinite(c100) && c100 <= 10 && Number.isFinite(cPct) && cPct <= 25)
-    ) {
+    if (Number.isFinite(c100) ? c100 <= 10 : (Number.isFinite(cPct) && cPct <= 20)) {
       out.push("low-carb");
     }
-    if (Number.isFinite(cPct) && cPct >= 50) out.push("high-carb");
-    if ((Number.isFinite(fPct) && fPct <= 25) || (Number.isFinite(f100) && f100 <= 3)) {
+    if (Number.isFinite(c100) ? c100 >= 25 : (Number.isFinite(cPct) && cPct >= 50)) {
+      out.push("high-carb");
+    }
+    if (Number.isFinite(f100) ? f100 <= 3 : (Number.isFinite(fPct) && fPct <= 25)) {
       out.push("low-fat");
     }
-    if (
-      (Number.isFinite(cal100) && cal100 <= 130) ||
-      (Number.isFinite(calSrv) && calSrv <= 400 && (!Number.isFinite(cal100) || cal100 <= 200))
-    ) {
+    if (Number.isFinite(cal100) ? cal100 <= 130 : (Number.isFinite(calSrv) && calSrv <= 400)) {
       out.push("low-calorie");
     }
-    if (
-      (Number.isFinite(fib100) && fib100 >= 3) ||
-      (Number.isFinite(fib100kcal) && fib100kcal >= 1.5)
-    ) {
+    if (Number.isFinite(fib100) ? fib100 >= 3 : (Number.isFinite(fib100kcal) && fib100kcal >= 1.5)) {
       out.push("high-fiber");
     }
     return out;
@@ -255,42 +247,63 @@
 
   function getNutrientSortValue(rec, mode) {
     if (mode === "protein_desc" || mode === "protein_asc") {
-      const prim = getMacroPct(rec, "protein");
-      if (!Number.isFinite(prim)) return { valid: false, primary: 0, tiebreak: 0 };
-      const tb = firstFinite(rec.protein100g, rec.protein, 0);
-      return { valid: true, primary: mode === "protein_desc" ? -prim : prim, tiebreak: mode === "protein_desc" ? -tb : tb };
+      const sign = mode === "protein_desc" ? -1 : 1;
+      const pPct = getMacroPct(rec, "protein");
+      if (Number.isFinite(rec.protein100g)) {
+        return { rank: 0, primary: sign * rec.protein100g, tiebreak: sign * (Number.isFinite(pPct) ? pPct : 0) };
+      }
+      if (Number.isFinite(pPct)) {
+        return { rank: 1, primary: sign * pPct, tiebreak: sign * (Number.isFinite(rec.protein) ? rec.protein : 0) };
+      }
+      return { rank: 2, primary: 0, tiebreak: 0 };
     }
     if (mode === "carbs_asc" || mode === "carbs_desc") {
-      const prim = getMacroPct(rec, "carbs");
-      if (!Number.isFinite(prim)) return { valid: false, primary: 0, tiebreak: 0 };
-      const tb = firstFinite(rec.carbs100g, rec.carbs, 0);
-      return { valid: true, primary: mode === "carbs_desc" ? -prim : prim, tiebreak: mode === "carbs_desc" ? -tb : tb };
+      const sign = mode === "carbs_desc" ? -1 : 1;
+      const cPct = getMacroPct(rec, "carbs");
+      if (Number.isFinite(rec.carbs100g)) {
+        return { rank: 0, primary: sign * rec.carbs100g, tiebreak: sign * (Number.isFinite(cPct) ? cPct : 0) };
+      }
+      if (Number.isFinite(cPct)) {
+        return { rank: 1, primary: sign * cPct, tiebreak: sign * (Number.isFinite(rec.carbs) ? rec.carbs : 0) };
+      }
+      return { rank: 2, primary: 0, tiebreak: 0 };
     }
     if (mode === "fat_asc" || mode === "fat_desc") {
-      const prim = getMacroPct(rec, "fat");
-      if (!Number.isFinite(prim)) return { valid: false, primary: 0, tiebreak: 0 };
-      const tb = firstFinite(rec.fat100g, rec.fat, 0);
-      return { valid: true, primary: mode === "fat_desc" ? -prim : prim, tiebreak: mode === "fat_desc" ? -tb : tb };
+      const sign = mode === "fat_desc" ? -1 : 1;
+      const fPct = getMacroPct(rec, "fat");
+      if (Number.isFinite(rec.fat100g)) {
+        return { rank: 0, primary: sign * rec.fat100g, tiebreak: sign * (Number.isFinite(fPct) ? fPct : 0) };
+      }
+      if (Number.isFinite(fPct)) {
+        return { rank: 1, primary: sign * fPct, tiebreak: sign * (Number.isFinite(rec.fat) ? rec.fat : 0) };
+      }
+      return { rank: 2, primary: 0, tiebreak: 0 };
     }
     if (mode === "calories_asc" || mode === "calories_desc") {
-      const prim = firstFinite(rec.kcal100g, rec.calories);
-      if (!Number.isFinite(prim)) return { valid: false, primary: 0, tiebreak: 0 };
-      const tb = Number.isFinite(rec.calories) ? rec.calories : 0;
-      return { valid: true, primary: mode === "calories_desc" ? -prim : prim, tiebreak: mode === "calories_desc" ? -tb : tb };
+      const sign = mode === "calories_desc" ? -1 : 1;
+      if (Number.isFinite(rec.kcal100g)) {
+        return { rank: 0, primary: sign * rec.kcal100g, tiebreak: sign * (Number.isFinite(rec.calories) ? rec.calories : 0) };
+      }
+      if (Number.isFinite(rec.calories)) {
+        return { rank: 1, primary: sign * rec.calories, tiebreak: 0 };
+      }
+      return { rank: 2, primary: 0, tiebreak: 0 };
     }
     if (mode === "fiber_desc") {
-      let fib100kcal = rec.fiber100kcal;
-      if (!Number.isFinite(fib100kcal)) {
-        if (Number.isFinite(rec.fiber100g) && Number.isFinite(rec.kcal100g) && rec.kcal100g > 0) {
-          fib100kcal = (rec.fiber100g / rec.kcal100g) * 100;
-        } else if (Number.isFinite(rec.fiber) && Number.isFinite(rec.calories) && rec.calories > 0) {
-          fib100kcal = (rec.fiber / rec.calories) * 100;
-        }
+      if (Number.isFinite(rec.fiber100g)) {
+        return { rank: 0, primary: -rec.fiber100g, tiebreak: -(Number.isFinite(rec.fiber) ? rec.fiber : 0) };
       }
-      const prim = firstFinite(rec.fiber100g, fib100kcal, rec.fiber);
-      if (!Number.isFinite(prim)) return { valid: false, primary: 0, tiebreak: 0 };
-      const tb = Number.isFinite(rec.fiber) ? rec.fiber : 0;
-      return { valid: true, primary: -prim, tiebreak: -tb };
+      let fib100kcal = rec.fiber100kcal;
+      if (!Number.isFinite(fib100kcal) && Number.isFinite(rec.fiber) && Number.isFinite(rec.calories) && rec.calories > 0) {
+        fib100kcal = (rec.fiber / rec.calories) * 100;
+      }
+      if (Number.isFinite(fib100kcal)) {
+        return { rank: 1, primary: -fib100kcal, tiebreak: -(Number.isFinite(rec.fiber) ? rec.fiber : 0) };
+      }
+      if (Number.isFinite(rec.fiber)) {
+        return { rank: 1, primary: -rec.fiber, tiebreak: 0 };
+      }
+      return { rank: 2, primary: 0, tiebreak: 0 };
     }
     return null;
   }
@@ -430,7 +443,7 @@
       }
     }
 
-    const use100g = String(f.nutritionBasis || "serving").toLowerCase() === "100g";
+    const use100g = String(f.nutritionBasis || "100g").toLowerCase() !== "serving";
     const checks = [
       [use100g ? rec.protein100g : rec.protein, f.minProtein, f.maxProtein],
       [use100g ? rec.carbs100g : rec.carbs, f.minCarbs, f.maxCarbs],
@@ -480,10 +493,8 @@
       copy.sort((a, b) => {
         const ka = getNutrientSortValue(a, mode);
         const kb = getNutrientSortValue(b, mode);
-        const ra = ka.valid ? 0 : 1;
-        const rb = kb.valid ? 0 : 1;
         return (
-          ra - rb ||
+          ka.rank - kb.rank ||
           ka.primary - kb.primary ||
           ka.tiebreak - kb.tiebreak ||
           String(a.title).localeCompare(String(b.title))
@@ -630,7 +641,7 @@
         season: seasonSel ? seasonSel.value : "",
         diets: Array.from(selectedDiets),
         nutritionPresets: Array.from(selectedNutrPresets),
-        nutritionBasis: nutrBasisSel ? nutrBasisSel.value : "serving",
+        nutritionBasis: nutrBasisSel ? nutrBasisSel.value : "100g",
         minProtein: minProteinInp ? parseNum(minProteinInp.value) : NaN,
         maxCarbs: maxCarbsInp ? parseNum(maxCarbsInp.value) : NaN,
         minCarbs: minCarbsInp ? parseNum(minCarbsInp.value) : NaN,
@@ -666,6 +677,7 @@
           f.diets.length > 0 ||
           (f.nutritionPresets && f.nutritionPresets.length > 0) ||
           hasCustomNutr(f) ||
+          f.nutritionBasis === "serving" ||
           (f.sort && f.sort !== "default")
       );
     }
@@ -685,7 +697,7 @@
         if (f.season) params.set("season", f.season);
         if (f.diets.length) params.set("diet", f.diets.join(","));
         if (f.nutritionPresets && f.nutritionPresets.length) params.set("nutr", f.nutritionPresets.join(","));
-        if (hasCustomNutr(f) && f.nutritionBasis === "100g") params.set("nbasis", "100g");
+        if (f.nutritionBasis === "serving") params.set("nbasis", "serving");
         if (Number.isFinite(f.minProtein)) params.set("min_p", String(f.minProtein));
         if (Number.isFinite(f.maxCarbs)) params.set("max_c", String(f.maxCarbs));
         if (Number.isFinite(f.minCarbs)) params.set("min_c", String(f.minCarbs));
@@ -714,7 +726,10 @@
         if (cuisineSel && params.get("cuisine")) cuisineSel.value = params.get("cuisine");
         if (seasonSel && params.get("season")) seasonSel.value = params.get("season");
         if (sortSel && params.get("sort")) sortSel.value = params.get("sort");
-        if (nutrBasisSel && params.get("nbasis") === "100g") nutrBasisSel.value = "100g";
+        if (nutrBasisSel) {
+          const nb = params.get("nbasis");
+          if (nb === "serving" || nb === "100g") nutrBasisSel.value = nb;
+        }
         if (minProteinInp && params.get("min_p")) minProteinInp.value = params.get("min_p");
         if (maxCarbsInp && params.get("max_c")) maxCarbsInp.value = params.get("max_c");
         if (minCarbsInp && params.get("min_c")) minCarbsInp.value = params.get("min_c");
@@ -770,8 +785,41 @@
       }
     }
 
+    function syncBasisDisplay(basis) {
+      const isServing = basis === "serving";
+      [minProteinInp, maxCarbsInp, minCarbsInp, maxCaloriesInp, maxFatInp, minFiberInp].forEach((el) => {
+        if (!el) return;
+        const unit = el.dataset.unit || (el === maxCaloriesInp ? "kcal" : "g");
+        el.placeholder = unit + (isServing ? " / srv" : " / 100 g");
+      });
+      items.forEach((item) => {
+        const chips = Array.from(item.el.querySelectorAll("[data-saffron-macro][data-val-100g]"));
+        const has100g = chips.some((c) => Boolean(c.dataset.val100g));
+        const show100g = !isServing && has100g;
+        chips.forEach((chip) => {
+          const valEl = chip.querySelector("[data-saffron-macro-val]");
+          if (!valEl) return;
+          const v = show100g
+            ? (chip.dataset.val100g || chip.dataset.valServing || "")
+            : (chip.dataset.valServing || chip.dataset.val100g || "");
+          if (v) valEl.textContent = v;
+        });
+        const basisEl = item.el.querySelector("[data-saffron-macro-basis]");
+        if (basisEl) basisEl.textContent = show100g ? "/100g" : "/srv";
+        const kcalEl = item.el.querySelector("[data-saffron-meta-kcal]");
+        if (kcalEl) {
+          const k100 = kcalEl.dataset.kcal100g || "";
+          const ksrv = kcalEl.dataset.kcalServing || "";
+          if (!isServing && k100) kcalEl.textContent = k100 + " kcal/100g";
+          else if (ksrv) kcalEl.textContent = ksrv + " kcal";
+          else if (k100) kcalEl.textContent = k100 + " kcal/100g";
+        }
+      });
+    }
+
     function apply(writeUrl, saveExcl) {
       const f = currentFilters();
+      syncBasisDisplay(f.nutritionBasis);
       const sorted = sortRecipes(items, f.sort);
       const activeMacros = activeMacrosForFilters(f);
       let visibleCount = 0;
@@ -897,7 +945,7 @@
         if (cuisineSel) cuisineSel.value = "";
         if (seasonSel) seasonSel.value = "";
         if (sortSel) sortSel.value = "default";
-        if (nutrBasisSel) nutrBasisSel.value = "serving";
+        if (nutrBasisSel) nutrBasisSel.value = "100g";
         [minProteinInp, maxCarbsInp, minCarbsInp, maxCaloriesInp, maxFatInp, minFiberInp].forEach((el) => {
           if (el) el.value = "";
         });

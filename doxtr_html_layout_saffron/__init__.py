@@ -49,7 +49,7 @@ except Exception:  # pragma: no cover - standalone fallback without theme packag
     def _export_js_i18n_payload(lang: str | None = None) -> dict[str, Any]:
         return {"lang": "en", "supportedLanguages": list(_LANGUAGE_META.values()), "messages": {}, "thesaurus": {}}
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 
 logger = logging.getLogger(__name__)
 
