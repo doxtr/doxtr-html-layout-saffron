@@ -1300,3 +1300,92 @@ console.log("MULTI_CAT_NODE_OK");
     proc = subprocess.run([node, "-e", script], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr + proc.stdout
     assert "MULTI_CAT_NODE_OK" in proc.stdout
+
+
+def test_nutrition_filters_and_sorting_via_node() -> None:
+    import shutil
+
+    node = shutil.which("node")
+    assert node is not None
+    static_dir = Path(html_saffron.__file__).resolve().parent / "static"
+    finder_js = str(static_dir / "doxtr-recipe-finder.js")
+
+    script = f"""
+const assert = require("assert");
+const finder = require({json.dumps(finder_js)});
+
+const items = [
+  {{
+    order: 0, title: "Herb Roast Chicken", diets: [], ingredients: [],
+    calories: 540, protein: 44, carbs: 6, fat: 37, fiber: 2,
+    kcal100g: 222, protein100g: 15.8, carbs100g: 2.4, fat100g: 16.5, fiber100g: 0.4,
+    totalMin: 75
+  }},
+  {{
+    order: 1, title: "Baslerbrot", diets: ["vegan"], ingredients: [],
+    calories: 1764, protein: 64.9, carbs: 344.1, fat: 8.9, fiber: 27.8,
+    kcal100g: 194, protein100g: 7.2, carbs100g: 37.9, fat100g: 1.0, fiber100g: 3.1,
+    totalMin: 180
+  }},
+  {{
+    order: 2, title: "Hildabroetchen", diets: [], ingredients: [],
+    calories: 201, protein: 2.0, carbs: 31.0, fat: 7.8, fiber: 0.6,
+    kcal100g: 414, protein100g: 4.2, carbs100g: 63.9, fat100g: 16.1, fiber100g: 1.2,
+    totalMin: 60
+  }},
+  {{
+    order: 3, title: "Butternut Squash Veloute", diets: ["vegetarian"], ingredients: [],
+    calories: 290, protein: 6.0, carbs: 31.0, fat: 17.0, fiber: 6.9,
+    kcal100g: 65, protein100g: 1.4, carbs100g: 7.3, fat100g: 3.9, fiber100g: 1.2,
+    totalMin: 40
+  }},
+  {{
+    order: 4, title: "Mystery Recipe", diets: [], ingredients: [],
+    calories: NaN, protein: NaN, carbs: NaN, fat: NaN, fiber: NaN,
+    kcal100g: NaN, protein100g: NaN, carbs100g: NaN, fat100g: NaN, fiber100g: NaN,
+    totalMin: 20
+  }}
+];
+
+assert.deepStrictEqual(finder.computeNutritionPresets(items[0]), ["high-protein", "low-carb"]);
+assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-protein"), false);
+assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-carb"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("low-fat"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[1]).includes("high-fiber"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[2]).includes("low-calorie"), false);
+assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("low-calorie"), true);
+assert.strictEqual(finder.computeNutritionPresets(items[3]).includes("high-fiber"), true);
+
+assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionPresets: ["high-protein", "low-carb"] }}), true);
+assert.strictEqual(finder.matchesRecipe(items[1], {{ nutritionPresets: ["high-protein"] }}), false);
+assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionBasis: "100g", minProtein: 12, maxCarbs: 5 }}), true);
+assert.strictEqual(finder.matchesRecipe(items[0], {{ nutritionBasis: "serving", minProtein: 50 }}), false);
+assert.strictEqual(finder.matchesRecipe(items[4], {{ nutritionBasis: "serving", maxCalories: 500 }}), false);
+
+// Every sort mode places missing nutrition LAST (asc & desc)
+const modes = [
+  "protein_desc", "protein_asc",
+  "carbs_asc", "carbs_desc",
+  "calories_asc", "calories_desc",
+  "fat_asc", "fat_desc",
+  "fiber_desc",
+];
+for (const m of modes) {{
+  const sorted = finder.sortRecipes(items, m);
+  assert.strictEqual(sorted[sorted.length - 1].title, "Mystery Recipe", m + " missing last");
+}}
+assert.strictEqual(finder.sortRecipes(items, "protein_desc")[0].title, "Herb Roast Chicken");
+assert.strictEqual(finder.sortRecipes(items, "protein_asc")[0].title, "Hildabroetchen");
+assert.strictEqual(finder.sortRecipes(items, "carbs_asc")[0].title, "Herb Roast Chicken");
+assert.strictEqual(finder.sortRecipes(items, "carbs_desc")[0].title, "Baslerbrot");
+assert.strictEqual(finder.sortRecipes(items, "calories_asc")[0].title, "Butternut Squash Veloute");
+assert.strictEqual(finder.sortRecipes(items, "calories_desc")[0].title, "Hildabroetchen");
+assert.strictEqual(finder.sortRecipes(items, "fat_asc")[0].title, "Baslerbrot");
+assert.strictEqual(finder.sortRecipes(items, "fat_desc")[0].title, "Herb Roast Chicken");
+assert.strictEqual(finder.sortRecipes(items, "fiber_desc")[0].title, "Baslerbrot");
+console.log("NUTR_FINDER_NODE_OK");
+"""
+    proc = subprocess.run([node, "-e", script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    assert "NUTR_FINDER_NODE_OK" in proc.stdout
+

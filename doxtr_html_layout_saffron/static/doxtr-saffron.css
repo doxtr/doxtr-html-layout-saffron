@@ -2828,6 +2828,91 @@
     align-items: center;
     gap: 0.35rem;
   }
+  .saffron-finder-nutrition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.38rem;
+  }
+  .saffron-nutr-pill.is-active {
+    background-color: color-mix(in oklab, var(--dd-secondary, #365B3B) 14%, var(--dd-bg));
+    border-color: var(--dd-secondary, #365B3B);
+    color: var(--dd-secondary, #365B3B);
+  }
+  .saffron-finder-nutr-custom {
+    border: 1px dashed var(--dd-border);
+    border-radius: var(--saffron-radius-sm);
+    padding: 0.42rem 0.72rem;
+    background-color: color-mix(in oklab, var(--dd-bg) 75%, var(--dd-surface));
+  }
+  .saffron-finder-nutr-custom > summary {
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--dd-text-muted);
+    user-select: none;
+  }
+  .saffron-finder-nutr-custom[open] > summary {
+    margin-bottom: 0.55rem;
+    color: var(--dd-primary);
+  }
+  .saffron-nutr-custom-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 0.5rem;
+  }
+  .saffron-nutr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .saffron-nutr-field > span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--dd-text-muted);
+  }
+  .saffron-nutr-field .saffron-finder-input,
+  .saffron-nutr-field .saffron-finder-select {
+    min-height: 34px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.84rem;
+  }
+  .saffron-card-macros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+    margin: 0.38rem 0 0.15rem;
+  }
+  .saffron-macro-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.18rem;
+    padding: 0.1rem 0.42rem;
+    border-radius: 6px;
+    border: 1px solid var(--dd-border);
+    background-color: var(--dd-surface);
+    color: var(--dd-text-muted);
+    font-family: var(--dd-font-mono, monospace);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .saffron-macro-chip em {
+    font-style: normal;
+    opacity: 0.82;
+    font-size: 0.65rem;
+  }
+  .saffron-macro-chip.is-highlight {
+    border-color: var(--dd-primary);
+    background-color: color-mix(in oklab, var(--dd-primary) 13%, var(--dd-bg));
+    color: var(--dd-primary);
+    font-weight: 700;
+  }
+  .saffron-meta-kcal.is-highlight {
+    color: var(--dd-primary);
+    font-weight: 700;
+  }
   .saffron-avoid-pill.is-active {
     background-color: color-mix(in oklab, var(--dd-danger, #A62626) 14%, var(--dd-bg));
     border-color: var(--dd-danger, #A62626);
